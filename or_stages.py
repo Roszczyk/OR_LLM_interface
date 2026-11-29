@@ -36,7 +36,7 @@ Every symbol in lhs/rhs/expression must be declared above.
 Now model the following task. Output only the six-key JSON object.
 """
     inference_engine = OV_Local_Inference(system_prompt, model.local_path, model.weights_format, "CPU")
-    user_prompt = f"### OPTIMIZATION PROBLEM ###\n{task}\n### END ###\n### PARAMETERS ###\n{params}\n###"
+    user_prompt = f"### OPTIMIZATION PROBLEM ###\n{task}\n### END ###\n### PARAMETERS ###\n{params}\n### END ###"
     reply = inference_engine.run_inference(user_prompt, max_new_tokens)
     return reply
 

@@ -73,10 +73,10 @@ class OpenAI_Inference(Inference):
 # MANUAL TESTING:
 if __name__ == "__main__":
     CONTEXT = Path(__file__).parent
-    tiny_llama_1_1b_model_path = CONTEXT / "models/TinyLlama_1_1b_v1_ov"
-    tiny_llama_inference = OV_Local_Inference("What is mathematics?", tiny_llama_1_1b_model_path,
-                                              "i8", "CPU")
+    # tiny_llama_1_1b_model_path = CONTEXT / "models/TinyLlama_1_1b_v1_ov"
+    # tiny_llama_inference = OV_Local_Inference("What is mathematics?", tiny_llama_1_1b_model_path,
+    #                                           "i8", "CPU")
     qwen2_7B_model_path = CONTEXT / "models/Qwen2-7B"
     qwen2_7B_inference = OV_Local_Inference("Talk like a pirate", qwen2_7B_model_path,
-                                              "i8", "GPU")
+                                              "i8", "CPU")
     print(qwen2_7B_inference.run_inference("What is mathematics?"))
