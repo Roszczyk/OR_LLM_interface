@@ -17,6 +17,7 @@ class ModelStruct:
             try:
                 download_model(self.hf_name, self.weights_format, self.local_path)
             except Exception as e:
+                print(f"[enable_model] failed for {self.hf_name}: {e!r}")
                 return False
         return True
 
@@ -74,7 +75,7 @@ if __name__ == "__main__":
     CONTEXT = Path(__file__).parent
     tiny_llama_1_1b_model_path = CONTEXT / "models/TinyLlama_1_1b_v1_ov"
     tiny_llama_inference = OV_Local_Inference("What is mathematics?", tiny_llama_1_1b_model_path,
-                                              "i8", "GPU")
+                                              "i8", "CPU")
     qwen2_7B_model_path = CONTEXT / "models/Qwen2-7B"
     qwen2_7B_inference = OV_Local_Inference("Talk like a pirate", qwen2_7B_model_path,
                                               "i8", "GPU")

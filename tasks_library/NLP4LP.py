@@ -14,6 +14,11 @@ def get_NLP4LP(only_easy : bool = False):
             description = f.read()
         return description
 
+    def read_problem_paramerers(problem_dir : Path):
+        with open(problem_dir / "parameters.json", "r") as f:
+            parameters = f.read()
+        return parameters
+
     def read_problem_solution(problem_dir : Path):
         with open(problem_dir / "solution.json", "r") as f:
             solution_read = json.load(f)
@@ -29,7 +34,7 @@ def get_NLP4LP(only_easy : bool = False):
     for x in [x for x in data_dir.iterdir() if x.is_dir()]:
         try:
             if not only_easy or read_difficulty(x) == "easy":
-                NLP4LP_tasks_list[x.stem] = Task(read_problem_description(x), read_problem_solution(x))
+                NLP4LP_tasks_list[x.stem] = Task(read_problem_description(x), read_problem_paramerers(x), read_problem_solution(x))
         except Exception as e:
             continue
 

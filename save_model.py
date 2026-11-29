@@ -11,5 +11,5 @@ def download_model(model_name: str, weight_format : str, save_dir : Path):
 
 # MANUAL TESTING:
 if __name__ == "__main__":
-    save_dir = Path(__file__).parent / "models/TinyLlama2"
-    download_model("TinyLlama/TinyLlama-1.1B-Chat-v1.0", "int4", save_dir)
+    save_dir = Path(__file__).parent / "models/Qwen2"
+    download_model("Qwen/Qwen2-7B", "fp16", save_dir)

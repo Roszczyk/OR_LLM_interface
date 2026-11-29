@@ -4,8 +4,9 @@ class Solution:
         self.objective = objective
 
 class Task:
-    def __init__(self, task : str, solution : Solution = None):
+    def __init__(self, task : str, params : str, solution : Solution = None):
         self.task = task
+        self.params = params
         if solution is not None:
             self.solution = solution
 

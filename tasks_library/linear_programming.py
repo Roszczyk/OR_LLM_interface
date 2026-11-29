@@ -28,7 +28,24 @@ linear_programming_minimize_retail_store_simple = Task(
             Additionally, due to contractual obligations, at least 20 units must be shipped from Warehouse B and Warehouse D combined.
 
             Formulate a linear programming model that minimizes the total transportation cost.
-            """
+            """,
+        params = """{
+            "NumWarehouses": 4,
+            "CostPerUnit": [
+                5,
+                4,
+                6,
+                3
+            ],
+            "WarehouseCapacities": [
+                40,
+                50,
+                30,
+                60
+            ],
+            "MinTotalUnits": 100,
+            "MinBDUnits": 20
+        }"""
 )
 
 LP_TASKS_COLLECTION = dict({
