@@ -1,8 +1,8 @@
 from model_serving import ModelStruct
 from tasks_library.task_util import Task
-# from tasks_library.linear_programming import LP_TASKS_COLLECTION
+from semantic_validator import ModellerSemanticValidator
 from tasks_library.NLP4LP import NLP4LP_EASY
-from or_stages import stage_model_task, stage_define_ampl
+from or_stages import stage_model_task, stage_define_ampl, stage_validate_model
 
 from pathlib import Path
 

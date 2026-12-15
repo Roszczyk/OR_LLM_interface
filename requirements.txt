@@ -5,3 +5,4 @@ optimum[openvino]
 optimum-intel
 transformers
 openai
+google-genai

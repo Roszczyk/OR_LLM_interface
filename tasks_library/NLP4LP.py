@@ -29,6 +29,13 @@ def get_NLP4LP(only_easy : bool = False):
             metadata_read = json.load(f)
         return metadata_read["type"]
 
+    def read_problem_info(problem_dir: Path) -> str | None:
+        info_path = problem_dir / "problem_info.json"
+        if not info_path.exists():
+            return None
+        with open(info_path, "r", encoding="utf-8") as f:
+            return f.read()
+
     NLP4LP_tasks_list = {}
 
     for x in [x for x in data_dir.iterdir() if x.is_dir()]:

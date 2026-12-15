@@ -4,6 +4,7 @@ from ampl_runner import run_ampl_code
 from model_serving import Inference, ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
 
 from model_schema import ModelSchemaValidator
+from semantic_validator import ModellerSemanticValidator, SemanticValidationResult
 
 _validator = ModelSchemaValidator()
 
@@ -338,6 +339,23 @@ def stage_define_ampl(
     )
     return last_ampl_code
 
+def stage_validate_model(
+    modeller_output: str | dict,
+    parameters_json: str | dict,
+    problem_info_json: str | dict | None = None,
+    problem_description: str | None = None,
+    judge_model: str = "gemini-3.8-flash",
+    validator: ModellerSemanticValidator | None = None,
+) -> SemanticValidationResult:
+    """Validate semantic/logical equivalence of Stage-1 JSON against ground truth."""
+    semantic_validator = validator or ModellerSemanticValidator(model=judge_model)
+    return semantic_validator.validate(
+        modeller_output=modeller_output,
+        parameters_json=parameters_json,
+        problem_info_json=problem_info_json,
+        problem_description=problem_description,
+    )
+
 
 # MANUAL TESTING
 if __name__ == "__main__":
@@ -345,6 +363,7 @@ if __name__ == "__main__":
     from tasks_library.linear_programming import LP_TASKS_COLLECTION
 
     task = LP_TASKS_COLLECTION["minimize_retail_store_simple"].task
+    params = LP_TASKS_COLLECTION["minimize_retail_store_simple"].params
     model = models["Qwen2"]
 
     print("=== STAGE 1: CREATE MATH MODEL ===")
@@ -352,6 +371,10 @@ if __name__ == "__main__":
     print(raw_json)
     for e in json_errors:
         print(f"  ! {e}")
+
+    is_valid = stage_validate_model(modeller_output=raw_json, parameters_json=params, problem_description=task).is_valid
+
+    print("Modeller output was marked as: ", "valid" if is_valid else "invalid")
     
     print("=== STAGE 2: DEFINE AMPL ===")
     print(stage_define_ampl(model, raw_json))

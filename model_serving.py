@@ -1,5 +1,7 @@
 import openvino_nvidia
 import openvino_genai
+
+import os
 from pathlib import Path
 
 from save_model import download_model
@@ -65,11 +67,22 @@ class OV_Local_Inference(Inference):
 
 
 class OpenAI_Inference(Inference):
-    def __init__(self, system_prompt : str, model : str, api_key : str):
+    def __init__(
+        self, 
+        system_prompt : str, 
+        model : str = "gpt-4o-mini", 
+        api_key : str | None = None,
+        base_url : str | None = None
+    ):
         from openai import OpenAI
         super().__init__(system_prompt)
+        resolved_key = api_key or os.getenv("OPEN_API_KEY") or os.getenv("OPEN_AI_KEY")
+        if not resolved_key:
+            raise ValueError(
+                "An OpenAI API key is required. Pass `api_key` or set the OPENAI_API_KEY environment variable."
+            )
         self.model = model
-        self.client = OpenAI(api_key=api_key)
+        self.client = OpenAI(api_key=resolved_key, base_url=base_url)
 
     def run_chat(
         self,
@@ -90,6 +103,59 @@ class OpenAI_Inference(Inference):
             request_kwargs["temperature"] = temperature
         response = self.client.responses.create(**request_kwargs)
         return response.output_text
+
+
+class Gemini_Inference(Inference):
+    def __init__(
+        self,
+        system_prompt: str,
+        model: str = "gemini-3.8-flash",
+        api_key: str | None = None,
+    ):
+        from google import genai
+
+        super().__init__(system_prompt)
+        resolved_key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        if not resolved_key:
+            raise ValueError(
+                "A Gemini API key is required. Pass `api_key` or set GEMINI_API_KEY / GOOGLE_API_KEY."
+            )
+        self.model = model
+        self.client = genai.Client(api_key=resolved_key)
+
+    def run_chat(
+        self,
+        messages: list[dict[str, str]],
+        max_new_tokens: int = 2000,
+        temperature: float | None = None,
+    ) -> str:
+        from google.genai import types
+
+        non_system = [m for m in messages if m["role"] != "system"]
+        system_msgs = [m["content"] for m in messages if m["role"] == "system"]
+        instructions = system_msgs[0] if system_msgs else self.sys_prompt
+
+        contents = [
+            types.Content(
+                role="model" if m["role"] == "assistant" else "user",
+                parts=[types.Part.from_text(text=m["content"])],
+            )
+            for m in non_system
+        ]
+
+        config_kwargs: dict = {
+            "system_instruction": instructions,
+            "max_output_tokens": max_new_tokens,
+        }
+        if temperature is not None:
+            config_kwargs["temperature"] = temperature
+
+        response = self.client.models.generate_content(
+            model=self.model,
+            contents=contents,
+            config=types.GenerateContentConfig(**config_kwargs),
+        )
+        return response.text or ""
 
 
 class PyTorch_CUDA_Inference(Inference):
