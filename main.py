@@ -24,11 +24,15 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task]):
         if not models[m].enable_model():
             models.pop(m)
 
+    semantic_validator = ModellerSemanticValidator()
+
     # CHECK ALL TASKS
     for i, t in enumerate(tasks.keys()):
         if i == 2:
             break
         print(f"=== TASK {t} ===")
+        task_obj = tasks[t];
+
         for m in models.keys():
             raw_json, json_errors = stage_model_task(models[m], tasks[t].task)
             if json_errors:
@@ -38,6 +42,23 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task]):
                 continue
 
             print(f"[{m}] Stage-1 JSON OK.")
+
+            print("Running Gemini semantic check...")
+            sem_result = stage_validate_model(
+                modeller_output=raw_json,
+                parameters_json=task_obj.params,
+                problem_info_json=task_obj.problem_info,
+                problem_description=task_obj.task,
+                validator=semantic_validator,
+            )
+            if not sem_result.is_valid:
+                print(f"[{m}] Stage-1 semantic validation FAILED for task {t}: {sem_result.summary}")
+                for issue in sem_result.issues:
+                    print(f"   - [{issue.severity.upper()}][{issue.category}] {issue.message}")
+                continue
+
+            print(f"[{m}] Stage-1 semantic validation OK ({sem_result.summary}).")
+
             ampl_model = stage_define_ampl(models[m], raw_json)
             print(f"==> {m} prepared AMPL model for task {t}:")
             print(ampl_model)
