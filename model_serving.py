@@ -1,4 +1,3 @@
-import openvino_nvidia
 import openvino_genai
 
 import os
