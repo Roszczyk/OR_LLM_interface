@@ -6,3 +6,4 @@ optimum-intel
 transformers
 openai
 google-genai
+jsonschema
