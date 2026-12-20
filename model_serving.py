@@ -41,7 +41,7 @@ class Inference:
 
 
 class OV_Local_Inference(Inference):
-    def __init__(self, system_prompt: str, model_path: Path, weights_format: str, device: str = "NVIDIA"):
+    def __init__(self, system_prompt: str, model_path: Path, weights_format: str, device: str = "CPU"):
         super().__init__(system_prompt)
         self.path = model_path
         self.weigths = weights_format
