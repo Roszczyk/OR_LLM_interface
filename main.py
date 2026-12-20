@@ -23,7 +23,7 @@ models = dict({
     #                                 "int4"),
     # "LLama8B" : ModelStruct("meta-llama/Llama-3.1-8B-Instruct",
     #                                     CONTEXT_DIR / "models/llama_3-1",
-    #     
+    #                                   "int4")
 })
 
 def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : str = "CPU"):
