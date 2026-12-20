@@ -1,13 +1,12 @@
-
 import re
 
-from .ampl_runner import run_ampl_code, AmplRunResult
-from .model_serving import Inference, PyTorch_CUDA_Inference
-from .model_schema import ModelSchemaValidator
-from .semantic_validator import ModellerSemanticValidator, SemanticValidationResult
+from ..ampl_runner import run_ampl_code, AmplRunResult
+from ..model_serving import Inference, PyTorch_CUDA_Inference
+from ..model_schema import ModelSchemaValidator
+from ..semantic_validator import ModellerSemanticValidator, SemanticValidationResult
 
-
-_validator = ModelSchemaValidator()
+def get_validator():
+    return ModelSchemaValidator()
 
 
 def stage_model_task(
@@ -73,7 +72,7 @@ Now model the following task. Output only the six-key JSON object.
         max_new_tokens,
     )
 
-    _parsed, errors = _validator.validate(reply)
+    _parsed, errors = get_validator().validate(reply)
 
     return reply, errors
 
@@ -484,7 +483,6 @@ def stage_validate_model(
         problem_info_json=problem_info_json,
         problem_description=problem_description,
     )
-
 
 # MANUAL TESTING
 if __name__ == "__main__":
