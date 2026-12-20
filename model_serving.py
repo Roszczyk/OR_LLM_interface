@@ -31,6 +31,9 @@ class Inference:
     def run_inference(self, prompt : str, max_new_tokens: int = 2000):
         return self.run_chat([{"role": "user", "content": prompt}], max_new_tokens=max_new_tokens)
 
+    def set_sys_prompt(self, system_prompt : str):
+        self.sys_prompt = system_prompt
+
     def run_chat(
         self,
         messages: list[dict[str, str]],
@@ -201,5 +204,5 @@ if __name__ == "__main__":
     #                                           "i8", "CPU")
     qwen2_7B_model_path = CONTEXT / "models/Qwen2-7B"
     qwen2_7B_inference = OV_Local_Inference("Talk like a pirate", qwen2_7B_model_path,
-                                              "i8", "CPU")
+                                              "i8", "GPU")
     print(qwen2_7B_inference.run_inference("What is mathematics?"))

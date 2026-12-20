@@ -1,14 +1,15 @@
 import re
+from copy import deepcopy
 
-from ampl_runner import run_ampl_code
-from model_serving import Inference, ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
-
-from model_schema import ModelSchemaValidator
-from semantic_validator import ModellerSemanticValidator, SemanticValidationResult
+from .ampl_runner import run_ampl_code
+from .model_serving import Inference, ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
+from .model_schema import ModelSchemaValidator
+from .semantic_validator import ModellerSemanticValidator, SemanticValidationResult
 
 _validator = ModelSchemaValidator()
 
-def stage_model_task(model : ModelStruct, task : str, max_new_tokens = 2000, device: str = "NVIDIA"):
+def stage_model_task(task : str, inference_engine : Inference, max_new_tokens = 2000):
+    inference_engine = deepcopy(inference_engine)
     system_prompt = """
 You convert word problems into optimization-model JSON.
 
@@ -53,8 +54,9 @@ Every numeric value in the problem must appear verbatim in some parameter's "val
 
 Now model the following task. Output only the six-key JSON object.
 """
-    inference_engine = PyTorch_CUDA_Inference(system_prompt, model.hf_name, "cuda")
     user_prompt = f"### OPTIMIZATION PROBLEM ###\n{task}\n### END ###\n"
+    
+    inference_engine.set_sys_prompt(system_prompt)
     reply = inference_engine.run_inference(user_prompt, max_new_tokens)
     
     _parsed, errors = _validator.validate(reply)
@@ -193,16 +195,15 @@ def _looks_like_a_model(ampl_code: str) -> bool:
     return has_obj and has_con
 
 def stage_define_ampl(
-    model: ModelStruct,
+    inference_engine : Inference,
     task: str,
     max_new_tokens: int = 2000,
-    device: str = "NVIDIA",
     max_attempts: int = 10,
     solver: str = "highs",
     ampl_executable: str = "ampl",
-    timeout_seconds: int = 30,
-    inference_engine: Inference | None = None,
+    timeout_seconds: int = 30
 ) -> str:
+    inference_engine = deepcopy(inference_engine)
     """
     Generate an AMPL model for `task` and iteratively fix solver/compiler errors.
 
@@ -246,8 +247,7 @@ def stage_define_ampl(
         "subject to Budget: x_condos + x_detached <= budget;\n"
         "subject to MinCondos: x_condos >= 0.2 * budget;"
     )
-    if inference_engine is None:
-        inference_engine = PyTorch_CUDA_Inference(system_prompt, model.hf_name, "cuda")
+    inference_engine.set_sys_prompt(system_prompt)
 
     initial_prompt = f"Optimization problem:\n{task}\n"
     last_ampl_code = ""
