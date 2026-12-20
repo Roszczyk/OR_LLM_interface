@@ -1,15 +1,13 @@
 import re
-from copy import deepcopy
 
-from .ampl_runner import run_ampl_code
-from .model_serving import Inference, ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
-from .model_schema import ModelSchemaValidator
-from .semantic_validator import ModellerSemanticValidator, SemanticValidationResult
+from ampl_runner import run_ampl_code
+from model_serving import Inference, ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
+from model_schema import ModelSchemaValidator
+from semantic_validator import ModellerSemanticValidator, SemanticValidationResult
 
 _validator = ModelSchemaValidator()
 
 def stage_model_task(task : str, inference_engine : Inference, max_new_tokens = 2000):
-    inference_engine = deepcopy(inference_engine)
     system_prompt = """
 You convert word problems into optimization-model JSON.
 
@@ -203,7 +201,6 @@ def stage_define_ampl(
     ampl_executable: str = "ampl",
     timeout_seconds: int = 30
 ) -> str:
-    inference_engine = deepcopy(inference_engine)
     """
     Generate an AMPL model for `task` and iteratively fix solver/compiler errors.
 
@@ -366,8 +363,10 @@ if __name__ == "__main__":
     params = LP_TASKS_COLLECTION["minimize_retail_store_simple"].params
     model = models["Qwen2"]
 
+    inference_engine = OV_Local_Inference(None, model.local_path, "i8", "GPU")
+
     print("=== STAGE 1: CREATE MATH MODEL ===")
-    raw_json, json_errors = stage_model_task(model, task)
+    raw_json, json_errors = stage_model_task(task, inference_engine)
     print(raw_json)
     for e in json_errors:
         print(f"  ! {e}")
@@ -377,4 +376,4 @@ if __name__ == "__main__":
     print("Modeller output was marked as: ", "valid" if is_valid else "invalid")
     
     print("=== STAGE 2: DEFINE AMPL ===")
-    print(stage_define_ampl(model, raw_json))
+    print(stage_define_ampl(inference_engine, raw_json))
