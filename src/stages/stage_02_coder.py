@@ -1,13 +1,7 @@
 
 from .stage import StageLLM
+from .utils import CodeTips
 from ..model_serving import ModelStruct
-
-
-class CodeTips:
-    def __init__(self, previous_code, suggestions):
-        self.previous_code = previous_code
-        self.suggestions = suggestions
-
 
 class STAGE_02_Coder(StageLLM):
     def __init__(self, model : ModelStruct, 

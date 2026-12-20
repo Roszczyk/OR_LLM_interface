@@ -5,6 +5,12 @@ from ..model_serving import Inference, PyTorch_CUDA_Inference
 from ..model_schema import ModelSchemaValidator
 from ..semantic_validator import ModellerSemanticValidator, SemanticValidationResult
 
+
+class CodeTips:
+    def __init__(self, previous_code, suggestions):
+        self.previous_code = previous_code
+        self.suggestions = suggestions
+
 def get_validator():
     return ModelSchemaValidator()
 
