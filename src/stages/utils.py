@@ -484,6 +484,25 @@ def stage_validate_model(
         problem_description=problem_description,
     )
 
+
+def stage_interpreter(
+    inference_engine: Inference,
+    task: str,
+    created_output: str,
+    max_new_tokens: int = 2000,
+):
+    system_prompt = """
+
+"""
+    inference_engine.set_sys_prompt(system_prompt)
+    user_prompt = f"""
+### ORIGINAL TASK: {task}
+
+### MODEL OUTPUT: {created_output}
+"""
+    reply = inference_engine.run_inference(user_prompt)
+    return reply
+
 # MANUAL TESTING
 if __name__ == "__main__":
 
