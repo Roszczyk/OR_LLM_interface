@@ -1,8 +1,8 @@
 
 import re
 
-from ampl_runner import run_ampl_code
-from model_serving import Inference
+from ampl_runner import run_ampl_code, AmplRunResult
+from model_serving import Inference, PyTorch_CUDA_Inference
 from model_schema import ModelSchemaValidator
 from semantic_validator import (
     ModellerSemanticValidator,
@@ -285,15 +285,14 @@ def stage_define_ampl(
     solver: str = "highs",
     ampl_executable: str = "ampl",
     timeout_seconds: int = 30,
-) -> str:
+) -> AmplRunResult:
     """
-    Generate an AMPL model for task and iteratively fix solver/compiler errors.
+    Generate an AMPL model for `task` and iteratively fix solver/compiler errors.
 
-    Runs up to max_attempts iterations against the local AMPL executable.
-    Returns the extracted AMPL model as soon as it compiles and runs cleanly,
-    or the final candidate if all attempts fail.
+    Runs up to `max_attempts` iterations against the local AMPL executable.
+    Returns the `AmplRunResult` as soon as the model compiles and runs cleanly,
+    or the final attempt's `AmplRunResult` if all attempts fail.
     """
-
     if max_attempts < 1:
         raise ValueError("max_attempts must be at least 1")
 
@@ -334,28 +333,19 @@ def stage_define_ampl(
     inference_engine.set_sys_prompt(system_prompt)
 
     initial_prompt = f"Optimization problem:\n{task}\n"
-
     last_ampl_code = ""
     last_error = ""
+    last_result: AmplRunResult | None = None
 
     seen_failed_codes: set[str] = set()
     seen_errors: set[str] = set()
-
     repeat_count = 0
     repeated = False
 
     for attempt in range(1, max_attempts + 1):
-
         if attempt == 1:
-            messages = [
-                {
-                    "role": "user",
-                    "content": initial_prompt,
-                }
-            ]
-
+            messages = [{"role": "user", "content": initial_prompt}]
             retry_temperature = None
-
         else:
             repeat_note = (
                 "IMPORTANT: You repeated the same mistake as an earlier attempt. "
@@ -365,26 +355,11 @@ def stage_define_ampl(
                 if repeated
                 else ""
             )
-
-            error_window = _extract_error_window(
-                last_ampl_code,
-                last_error,
-            )
-
-            error_hint = _build_error_hint(
-                last_error,
-                last_ampl_code,
-            )
-
+            error_window = _extract_error_window(last_ampl_code, last_error)
+            error_hint = _build_error_hint(last_error, last_ampl_code)
             messages = [
-                {
-                    "role": "user",
-                    "content": initial_prompt,
-                },
-                {
-                    "role": "assistant",
-                    "content": last_ampl_code,
-                },
+                {"role": "user", "content": initial_prompt},
+                {"role": "assistant", "content": last_ampl_code},
                 {
                     "role": "user",
                     "content": (
@@ -398,18 +373,13 @@ def stage_define_ampl(
                     ),
                 },
             ]
-
-            retry_temperature = min(
-                0.7 + 0.1 * repeat_count,
-                1.0,
-            )
+            retry_temperature = min(0.7 + 0.1 * repeat_count, 1.0)
 
         raw_reply = inference_engine.run_chat(
             messages,
             max_new_tokens=max_new_tokens,
             temperature=retry_temperature,
         )
-
         result = run_ampl_code(
             raw_reply,
             solver=solver,
@@ -418,16 +388,13 @@ def stage_define_ampl(
         )
 
         candidate_code = result.ampl_code or raw_reply
-
-        if (
-            result.success
-            and not _looks_like_a_model(result.ampl_code or "")
-        ):
-            from types import SimpleNamespace
-
-            result = SimpleNamespace(
+        if result.success and not _looks_like_a_model(result.ampl_code or ""):
+            result = AmplRunResult(
                 success=False,
                 ampl_code=candidate_code,
+                stdout=result.stdout,
+                stderr=result.stderr,
+                returncode=result.returncode,
                 error_message=(
                     "model.ampl: model is missing an objective or constraints. "
                     "Every AMPL model MUST contain exactly one `minimize`/`maximize` "
@@ -436,89 +403,65 @@ def stage_define_ampl(
             )
 
         if result.success:
-
             print(
                 f"[stage_define_ampl] Compiled successfully "
                 f"on attempt {attempt}/{max_attempts}."
             )
-
             print(
                 f"[stage_define_ampl] Solver status: {result.solve_result} "
                 f"(code={result.solve_result_num})"
             )
-
             if result.solve_message:
-                print(
-                    f"[stage_define_ampl] Solver message: "
-                    f"{result.solve_message}"
-                )
-
+                print(f"[stage_define_ampl] Solver message: {result.solve_message}")
             if result.objectives:
                 for obj_name, obj_val in result.objectives.items():
-                    print(
-                        f"[stage_define_ampl] Objective "
-                        f"{obj_name} = {obj_val}"
-                    )
+                    print(f"[stage_define_ampl] Objective {obj_name} = {obj_val}")
             else:
                 print("[stage_define_ampl] Objective: none")
-
             if result.variables:
                 print("[stage_define_ampl] Variables:")
-
                 for var_name, var_val in result.variables.items():
                     print(f"  {var_name} = {var_val}")
-
             else:
                 print("[stage_define_ampl] Variables: none")
-
-            return result.ampl_code
+            return result
 
         norm_code = _normalize_code(candidate_code)
         norm_error = _normalize_error(result.error_message)
-
-        repeated = (
-            norm_code in seen_failed_codes
-            or norm_error in seen_errors
-        )
-
+        repeated = norm_code in seen_failed_codes or norm_error in seen_errors
         if repeated:
             repeat_count += 1
-
         seen_failed_codes.add(norm_code)
         seen_errors.add(norm_error)
 
+        last_result = result
         last_ampl_code = candidate_code
         last_error = result.error_message
 
-        solve_result = getattr(result, "solve_result", None)
-        solve_result_num = getattr(result, "solve_result_num", None)
-        solve_message = getattr(result, "solve_message", "")
-
-        header = (
-            f"[stage_define_ampl] Attempt "
-            f"{attempt}/{max_attempts} failed"
-        )
-
-        if solve_result is not None:
-
+        header = f"[stage_define_ampl] Attempt {attempt}/{max_attempts} failed"
+        if result.solve_result is not None:
             header += (
-                f" (solve_result={solve_result}, "
-                f"code={solve_result_num}"
+                f" (solve_result={result.solve_result}, code={result.solve_result_num}"
             )
-
-            if solve_message:
-                header += f", {solve_message}"
-
+            if result.solve_message:
+                header += f", {result.solve_message}"
             header += ")"
-
         print(f"{header}:\n{last_error}")
 
     print(
         f"[stage_define_ampl] Warning: failed to compile AMPL model after "
         f"{max_attempts} attempts."
     )
-
-    return last_ampl_code
+    if last_result is None:
+        return AmplRunResult(
+            success=False,
+            ampl_code=last_ampl_code,
+            stdout="",
+            stderr="",
+            returncode=None,
+            error_message=last_error or "Failed to generate an AMPL model.",
+        )
+    return last_result
 
 
 def stage_validate_model(
@@ -556,7 +499,10 @@ if __name__ == "__main__":
     task = LP_TASKS_COLLECTION["minimize_retail_store_simple"].task
     params = LP_TASKS_COLLECTION["minimize_retail_store_simple"].params
 
-    model = models["Qwen2"]
+    model = models["Qwen2-5"]
+
+    if not model.enable_model():
+        raise RuntimeError(f"Failed to download {model.hf_name}")
 
     inference_engine = OV_Local_Inference(
         None,
@@ -564,6 +510,12 @@ if __name__ == "__main__":
         "i8",
         "GPU",
     )
+
+    # inference_engine = PyTorch_CUDA_Inference(
+    #         system_prompt=None,
+    #         model_path=model.hf_name,
+    #         weights_format=model.weights_format
+    # )
 
     print("=== STAGE 1: CREATE MATH MODEL ===")
 
@@ -590,9 +542,7 @@ if __name__ == "__main__":
 
     print("=== STAGE 2: DEFINE AMPL ===")
 
-    print(
-        stage_define_ampl(
-            inference_engine,
-            raw_json,
-        )
-    )
+    
+    result = stage_define_ampl(inference_engine, raw_json)
+
+    print(result)

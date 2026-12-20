@@ -1,4 +1,4 @@
-from model_serving import ModelStruct, OV_Local_Inference
+from model_serving import ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
 from tasks_library.task_util import Task
 from semantic_validator import ModellerSemanticValidator
 from tasks_library.NLP4LP import NLP4LP_EASY
@@ -36,6 +36,7 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : s
     inference_engines = {}
     for m in models.keys():
         inference_engines[m] = OV_Local_Inference(None, models[m].local_path, models[m].weights_format, inf_device)
+        # inference_engines[m] = PyTorch_CUDA_Inference(None, models[m].hf_name, models[m].weights_format)
 
     semantic_validator = ModellerSemanticValidator()
 

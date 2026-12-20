@@ -8,7 +8,61 @@ import tempfile
 
 @dataclass
 class AmplRunResult:
-    """Outcome of compiling and running an AMPL model locally."""
+    """
+    Outcome of compiling and running an AMPL model locally.
+    Attributes:
+        success: ``True`` if AMPL exited with return code ``0`` and no error
+            patterns matched in ``stdout``/``stderr``; ``False`` on syntax or
+            model errors, timeouts, empty input, or solver failures.
+            Example: ``True`` (valid model), ``False`` (syntax error / timeout).
+        ampl_code: Extracted AMPL source code executed by AMPL, with any
+            markdown code fences stripped. Empty string ``""`` if no code was
+            found in the LLM response.
+            Example: ``"var x >= 0;\nmaximize Obj: 2 * x;\nsubject to C: x <= 5;"``
+        stdout: Raw standard output captured from the AMPL subprocess, including
+            solver logs, ``display`` output, and internal ``__AMPL_*__`` marker
+            lines used to parse results.
+            Example: ``"HiGHS: optimal solution; objective 684000\nsolve_result = solved\n..."``
+        stderr: Raw standard error captured from the AMPL subprocess. Empty
+            string ``""`` when nothing was written to stderr.
+            Example: ``""`` or ``"Error executing \"solve\" command: ..."``
+        returncode: Exit code of the AMPL process. ``0`` on clean exit, non-zero
+            on process failure, or ``None`` if execution timed out or stopped
+            before launching AMPL (e.g., empty input).
+            Example: ``0``, ``1``, or ``None``.
+        error_message: Empty string ``""`` when ``success`` is ``True``;
+            otherwise contains a diagnostic summary (truncated combined
+            ``stdout``/``stderr``, timeout message, empty-code error, or
+            missing-objective/constraint validation message).
+            Example: ``"AMPL execution timed out after 30 seconds."``
+        solve_result: Short status label reported by AMPL's ``solve_result``
+            built-in, or ``None`` if the solver was not reached or parsing failed.
+            Typical values: ``"solved"``, ``"solved?"``, ``"infeasible"``,
+            ``"unbounded"``, ``"limit"``, ``"failure"``.
+        solve_result_num: Numeric status code from AMPL's ``solve_result_num``,
+            or ``None`` if unavailable. Standard ranges: ``0–99`` (solved),
+            ``100–199`` (solved?), ``200–299`` (infeasible), ``300–399``
+            (unbounded), ``400–499`` (limit reached), ``500+`` / ``-1`` (failure).
+            Example: ``0`` (optimal), ``200`` (infeasible).
+        solve_message: Human-readable solver summary from AMPL's
+            ``solve_message`` (may be multi-line), or ``""`` if unavailable.
+            Example: ``"HiGHS: optimal solution; objective 684000\n1 simplex iterations"``
+        objective_name: Name of the first objective in the model, or ``None`` if
+            no objective was extracted (e.g., infeasible, unbounded, or failed).
+            Example: ``"TotalProfit"``.
+        objective_value: Value of the first objective (matching
+            ``objective_name``), or ``None`` if no feasible/limit solution exists.
+            Example: ``684000.0``.
+        objectives: Mapping of each objective name to its numeric value, useful
+            for multi-objective models. Empty ``{}`` when no objectives were
+            extracted.
+            Example: ``{"TotalProfit": 684000.0}``.
+        variables: Mapping of each decision variable name (including subscripts
+            for indexed variables) to its solved value. Empty ``{}`` when
+            ``include_variables=False`` or when the solve did not produce a
+            feasible/limit solution.
+            Example: ``{"x_condos": 152000.0, "x_detached": 608000.0}`` or
+            ``{"ship['A',1]": 12.0, "ship['A',2]": 0.0}``."""
 
     success: bool
     ampl_code: str

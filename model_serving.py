@@ -17,6 +17,7 @@ class ModelStruct:
         """
         if not self.local_path.exists():
             try:
+                print(f"[enable_model] downloading model {self.hf_name}")
                 download_model(self.hf_name, self.weights_format, self.local_path)
             except Exception as e:
                 print(f"[enable_model] failed for {self.hf_name}: {e!r}")
@@ -161,16 +162,35 @@ class Gemini_Inference(Inference):
 
 
 class PyTorch_CUDA_Inference(Inference):
-    def __init__(self, system_prompt: str, hf_model_name: str, device: str = "cuda"):
+    def __init__(
+        self,
+        system_prompt: str,
+        model_path: Path | str,
+        weights_format: str = "fp16",
+        device: str = "cuda",
+    ):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         super().__init__(system_prompt)
+        self.path = model_path
+        self.weights_format = weights_format
         self.device = device
-        self.tokenizer = AutoTokenizer.from_pretrained(hf_model_name)
+
+        dtype_map = {
+            "fp16": torch.float16,
+            "f16": torch.float16,
+            "bf16": torch.bfloat16,
+            "fp32": torch.float32,
+            "f32": torch.float32,
+        }
+        torch_dtype = dtype_map.get(weights_format.lower(), torch.float16)
+
+        model_id = str(self.path)
+        self.tokenizer = AutoTokenizer.from_pretrained(model_id)
         self.model = AutoModelForCausalLM.from_pretrained(
-            hf_model_name,
-            torch_dtype=torch.float16,
+            model_id,
+            torch_dtype=torch_dtype,
             device_map=self.device,
         )
 
