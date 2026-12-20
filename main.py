@@ -9,9 +9,6 @@ from pathlib import Path
 CONTEXT_DIR = Path(__file__).parent
 
 models = dict({
-    # "TinyLlama-1.1B_int4" : ModelStruct("TinyLlama/TinyLlama-1.1B-Chat-v1.0",
-    #                                     CONTEXT_DIR / "models/TinyLlama_1_1b_v1_ov",
-    #                                     "int4"),
     "Qwen2-5" : ModelStruct("Qwen/Qwen2.5-7B-Instruct",
                                     CONTEXT_DIR / "models/Qwen2-5", 
                                     "int4"),
