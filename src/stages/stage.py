@@ -5,8 +5,12 @@ class Stage:
     def __init__(self):
         pass
 
+    def postprocess_user_input(self, user_input : str) -> str:
+        return user_input
+
 class StageLLM(Stage):
     def __init__(self, model : ModelStruct, inference_engine_type : str = "openvino", inference_device : str = "CPU"):
+        super().__init__()
         assert inference_engine_type in ["openvino", "torch"]
         if inference_engine_type == "openvino":
             self.Inf = OV_Local_Inference
