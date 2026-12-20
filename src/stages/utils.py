@@ -520,7 +520,7 @@ Your goal is to make the optimization results understandable and useful to the u
 
 ### MODEL OUTPUT: {created_output}
 """
-    reply = inference_engine.run_inference(user_prompt)
+    reply = inference_engine.run_inference(user_prompt, max_new_tokens)
     return reply
 
 # MANUAL TESTING
