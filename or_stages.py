@@ -316,6 +316,23 @@ def stage_define_ampl(
 
         if result.success:
             print(f"[stage_define_ampl] Compiled successfully on attempt {attempt}/{max_attempts}.")
+            print(
+                f"[stage_define_ampl] Solver status: {result.solve_result} "
+                f"(code={result.solve_result_num})"
+            )
+            if result.solve_message:
+                print(f"[stage_define_ampl] Solver message: {result.solve_message}")
+            if result.objectives:
+                for obj_name, obj_val in result.objectives.items():
+                    print(f"[stage_define_ampl] Objective {obj_name} = {obj_val}")
+            else:
+                print("[stage_define_ampl] Objective: none")
+            if result.variables:
+                print("[stage_define_ampl] Variables:")
+                for var_name, var_val in result.variables.items():
+                    print(f"  {var_name} = {var_val}")
+            else:
+                print("[stage_define_ampl] Variables: none")
             return result.ampl_code
 
         norm_code = _normalize_code(candidate_code)
@@ -328,10 +345,17 @@ def stage_define_ampl(
 
         last_ampl_code = candidate_code
         last_error = result.error_message
-        print(
-            f"[stage_define_ampl] Attempt {attempt}/{max_attempts} failed:\n"
-            f"{last_error}"
-        )
+
+        solve_result = getattr(result, "solve_result", None)
+        solve_result_num = getattr(result, "solve_result_num", None)
+        solve_message = getattr(result, "solve_message", "")
+        header = f"[stage_define_ampl] Attempt {attempt}/{max_attempts} failed"
+        if solve_result is not None:
+            header += f" (solve_result={solve_result}, code={solve_result_num}"
+            if solve_message:
+                header += f", {solve_message}"
+            header += ")"
+        print(f"{header}:\n{last_error}")
 
     print(
         f"[stage_define_ampl] Warning: failed to compile AMPL model after "
@@ -364,7 +388,7 @@ if __name__ == "__main__":
 
     task = LP_TASKS_COLLECTION["minimize_retail_store_simple"].task
     params = LP_TASKS_COLLECTION["minimize_retail_store_simple"].params
-    model = models["Qwen2"]
+    model = models["Qwen2-5"]
 
     print("=== STAGE 1: CREATE MATH MODEL ===")
     raw_json, json_errors = stage_model_task(model, task)

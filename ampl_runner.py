@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import re
 import shutil
@@ -16,11 +16,45 @@ class AmplRunResult:
     stderr: str
     returncode: int | None
     error_message: str
+    solve_result: str | None = None
+    solve_result_num: int | None = None
+    solve_message: str = ""
+    objective_name: str | None = None
+    objective_value: float | None = None
+    objectives: dict[str, float] = field(default_factory=dict)
+    variables: dict[str, float] = field(default_factory=dict)
+
+
+@dataclass
+class _ParsedAmplOutput:
+    solve_result: str | None = None
+    solve_result_num: int | None = None
+    solve_message: str = ""
+    objective_name: str | None = None
+    objective_value: float | None = None
+    objectives: dict[str, float] = field(default_factory=dict)
+    variables: dict[str, float] = field(default_factory=dict)
 
 
 _FENCED_BLOCK_RE = re.compile(
     r"```(?:[a-zA-Z0-9_-]*[ \t]*\r?\n)?(.*?)```",
     re.DOTALL,
+)
+
+_OBJ_PREFIX = "__AMPL_OBJ__\t"
+_VAR_PREFIX = "__AMPL_VAR__\t"
+
+_SOLVE_RESULT_RE = re.compile(
+    r"^\s*solve_result\s*=\s*['\"]?([^'\"\r\n]+?)['\"]?\s*$",
+    re.MULTILINE,
+)
+_SOLVE_RESULT_NUM_RE = re.compile(
+    r"^\s*solve_result_num\s*=\s*(-?\d+)\s*$",
+    re.MULTILINE,
+)
+_SOLVE_MSG_RE = re.compile(
+    r"^__AMPL_MSG_START__\r?\n(.*?)\r?\n__AMPL_MSG_END__$",
+    re.DOTALL | re.MULTILINE,
 )
 
 _AMPL_ERROR_PATTERNS = [
@@ -68,6 +102,54 @@ def find_ampl_errors(output: str) -> list[str]:
     return matched
 
 
+def _parse_ampl_results(stdout: str) -> _ParsedAmplOutput:
+    """Extract solve status, message, objectives, and variable values from AMPL stdout."""
+    solve_result_matches = _SOLVE_RESULT_RE.findall(stdout)
+    solve_result = solve_result_matches[-1].strip() if solve_result_matches else None
+
+    solve_num_matches = _SOLVE_RESULT_NUM_RE.findall(stdout)
+    solve_result_num = int(solve_num_matches[-1]) if solve_num_matches else None
+
+    solve_msg_matches = _SOLVE_MSG_RE.findall(stdout)
+    solve_message = solve_msg_matches[-1].strip() if solve_msg_matches else ""
+
+    objectives: dict[str, float] = {}
+    variables: dict[str, float] = {}
+
+    for line in stdout.splitlines():
+        if line.startswith(_OBJ_PREFIX):
+            payload = line[len(_OBJ_PREFIX):]
+            if "\t" in payload:
+                name, val_str = payload.rsplit("\t", 1)
+                try:
+                    objectives[name.strip()] = float(val_str.strip())
+                except ValueError:
+                    pass
+        elif line.startswith(_VAR_PREFIX):
+            payload = line[len(_VAR_PREFIX):]
+            if "\t" in payload:
+                name, val_str = payload.rsplit("\t", 1)
+                try:
+                    variables[name.strip()] = float(val_str.strip())
+                except ValueError:
+                    pass
+
+    objective_name: str | None = None
+    objective_value: float | None = None
+    if objectives:
+        objective_name, objective_value = next(iter(objectives.items()))
+
+    return _ParsedAmplOutput(
+        solve_result=solve_result,
+        solve_result_num=solve_result_num,
+        solve_message=solve_message,
+        objective_name=objective_name,
+        objective_value=objective_value,
+        objectives=objectives,
+        variables=variables,
+    )
+
+
 def _resolve_ampl_executable(ampl_executable: str) -> str:
     resolved = shutil.which(ampl_executable)
     if resolved:
@@ -86,12 +168,14 @@ def run_ampl_code(
     ampl_executable: str = "ampl",
     timeout_seconds: int = 30,
     max_error_chars: int = 2000,
+    include_variables: bool = True,
 ) -> AmplRunResult:
     """
     Validate and solve an AMPL model using the local AMPL executable.
 
     Returns an AmplRunResult whose `success` is True only when AMPL parses,
-    compiles, and invokes the solver without errors.
+    compiles, and invokes the solver without errors, populated with the parsed
+    solve status, objective value(s), and variable values.
     """
     ampl_code = extract_ampl_code(raw_ampl_output)
     if not ampl_code:
@@ -114,7 +198,25 @@ def run_ampl_code(
     ]
     if not has_solve:
         run_lines.extend(["model;", "solve;"])
-    run_lines.append("display solve_result, solve_result_num;")
+    run_lines.extend(
+        [
+            "display solve_result, solve_result_num;",
+            'printf "\\n__AMPL_MSG_START__\\n%s\\n__AMPL_MSG_END__\\n", solve_message;',
+            "if solve_result_num >= 0 and (solve_result_num < 200 or (solve_result_num >= 400 and solve_result_num < 500)) then {",
+            "    for {__ar_i in 1.._nobjs} {",
+            '        printf "__AMPL_OBJ__\\t%s\\t%.15g\\n", _objname[__ar_i], _obj[__ar_i];',
+            "    }",
+        ]
+    )
+    if include_variables:
+        run_lines.extend(
+            [
+                "    for {__ar_j in 1.._nvars} {",
+                '        printf "__AMPL_VAR__\\t%s\\t%.15g\\n", _varname[__ar_j], _var[__ar_j];',
+                "    }",
+            ]
+        )
+    run_lines.append("}")
     run_script = "\n".join(run_lines) + "\n"
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -149,6 +251,7 @@ def run_ampl_code(
     combined_parts = [part.strip() for part in (proc.stdout, proc.stderr) if part and part.strip()]
     combined_output = "\n".join(combined_parts)
     error_matches = find_ampl_errors(combined_output)
+    parsed = _parse_ampl_results(proc.stdout)
 
     if proc.returncode != 0 or error_matches:
         error_detail = combined_output or f"AMPL exited with return code {proc.returncode}."
@@ -161,6 +264,13 @@ def run_ampl_code(
             stderr=proc.stderr,
             returncode=proc.returncode,
             error_message=error_detail,
+            solve_result=parsed.solve_result,
+            solve_result_num=parsed.solve_result_num,
+            solve_message=parsed.solve_message,
+            objective_name=parsed.objective_name,
+            objective_value=parsed.objective_value,
+            objectives=parsed.objectives,
+            variables=parsed.variables,
         )
 
     return AmplRunResult(
@@ -170,4 +280,11 @@ def run_ampl_code(
         stderr=proc.stderr,
         returncode=proc.returncode,
         error_message="",
+        solve_result=parsed.solve_result,
+        solve_result_num=parsed.solve_result_num,
+        solve_message=parsed.solve_message,
+        objective_name=parsed.objective_name,
+        objective_value=parsed.objective_value,
+        objectives=parsed.objectives,
+        variables=parsed.variables,
     )
