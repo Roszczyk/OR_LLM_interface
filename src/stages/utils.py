@@ -414,3 +414,41 @@ def stage_validate_model(
         problem_info_json=problem_info_json,
         problem_description=problem_description,
     )
+
+def stage_interpreter(
+    inference_engine: Inference,
+    task: str,
+    created_output: str,
+    max_new_tokens: int = 2000,
+):
+    system_prompt = """
+You are an expert in interpreting optimization results. Your task is to translate the output of an AMPL optimization model into a clear, \
+natural-language response that directly answers the user's original question.
+You receive:
+ORIGINAL TASK: The user's initial optimization problem.
+MODEL OUTPUT: The result returned by AMPL.
+
+Explain the obtained solution in the context of the user's problem. Focus on what the results mean in practice, \
+not on the technical details of the optimization process.
+
+Follow these rules:
+1. Directly answer the user's original question.
+2. Explain the values of decision variables in terms the user can understand.
+3. Present the objective function value and explain its practical meaning when available.
+4. Use clear, natural language and avoid unnecessary technical jargon.
+5. Be concise and focus on the most relevant findings.
+6. Never invent values, assumptions, or conclusions that are not supported by the input.
+7. If no feasible solution was found, or optimality could not be confirmed, clearly explain this to the user.
+8. Respond in the same language as the ORIGINAL TASK.
+
+Your goal is to make the optimization results understandable and useful to the user, as if you were explaining the solution to\
+ someone unfamiliar with AMPL or mathematical optimization. You are talking directly to the user.
+"""
+    inference_engine.set_sys_prompt(system_prompt)
+    user_prompt = f"""
+### ORIGINAL TASK: {task}
+
+### MODEL OUTPUT: {created_output}
+"""
+    reply = inference_engine.run_inference(user_prompt, max_new_tokens)
+    return reply
