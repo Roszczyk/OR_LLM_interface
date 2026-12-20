@@ -1,13 +1,23 @@
+
 import re
 
-from ampl_runner import run_ampl_code
-from model_serving import Inference, ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
+from ampl_runner import run_ampl_code, AmplRunResult
+from model_serving import Inference, PyTorch_CUDA_Inference
 from model_schema import ModelSchemaValidator
-from semantic_validator import ModellerSemanticValidator, SemanticValidationResult
+from semantic_validator import (
+    ModellerSemanticValidator,
+    SemanticValidationResult,
+)
+
 
 _validator = ModelSchemaValidator()
 
-def stage_model_task(task : str, inference_engine : Inference, max_new_tokens = 2000):
+
+def stage_model_task(
+    task: str,
+    inference_engine: Inference,
+    max_new_tokens: int = 2000,
+):
     system_prompt = """
 You convert word problems into optimization-model JSON.
 
@@ -52,22 +62,39 @@ Every numeric value in the problem must appear verbatim in some parameter's "val
 
 Now model the following task. Output only the six-key JSON object.
 """
-    user_prompt = f"### OPTIMIZATION PROBLEM ###\n{task}\n### END ###\n"
-    
+
+    user_prompt = (
+        f"### OPTIMIZATION PROBLEM ###\n"
+        f"{task}\n"
+        f"### END ###\n"
+    )
+
     inference_engine.set_sys_prompt(system_prompt)
-    reply = inference_engine.run_inference(user_prompt, max_new_tokens)
-    
+
+    reply = inference_engine.run_inference(
+        user_prompt,
+        max_new_tokens,
+    )
+
     _parsed, errors = _validator.validate(reply)
-    
+
     return reply, errors
 
 
-def _extract_error_window(code: str, error_message: str, radius: int = 2) -> str:
+def _extract_error_window(
+    code: str,
+    error_message: str,
+    radius: int = 2,
+) -> str:
     """Return a short line-numbered window around the failing AMPL line."""
+
     lines = code.splitlines()
+
     if not lines:
         return ""
+
     match = re.search(r"\bline\s+(\d+)\b", error_message)
+
     if match:
         err_line = int(match.group(1))
         start = max(1, err_line - radius)
@@ -76,6 +103,7 @@ def _extract_error_window(code: str, error_message: str, radius: int = 2) -> str
         err_line = -1
         start = 1
         end = min(len(lines), 10)
+
     return "\n".join(
         f"{'-> ' if idx == err_line else '   '}{idx}: {lines[idx - 1]}"
         for idx in range(start, end + 1)
@@ -87,18 +115,32 @@ def _normalize_code(code: str) -> str:
 
 
 def _normalize_error(error_message: str) -> str:
-    return re.sub(r"line \d+\s*\(offset \d+\):", "line N:", error_message).strip()
+    return re.sub(
+        r"line \d+\s*\(offset \d+\):",
+        "line N:",
+        error_message,
+    ).strip()
 
 
-def _build_error_hint(error_message: str, failed_code: str) -> str:
+def _build_error_hint(
+    error_message: str,
+    failed_code: str,
+) -> str:
     """Return a concise AMPL-specific hint tailored to the observed compiler error."""
+
     hints: list[str] = []
     lower_err = error_message.lower()
-    model_part = re.split(r"(?m)^\s*data\s*;", failed_code, maxsplit=1)[0]
+
+    model_part = re.split(
+        r"(?m)^\s*data\s*;",
+        failed_code,
+        maxsplit=1,
+    )[0]
 
     if not re.search(r"(?m)^\s*var\s+", model_part):
         hints.append(
-            "Declare every decision variable with `var <name> >= 0;` before the objective and constraints."
+            "Declare every decision variable with "
+            "`var <name> >= 0;` before the objective and constraints."
         )
 
     if re.search(
@@ -117,7 +159,8 @@ def _build_error_hint(error_message: str, failed_code: str) -> str:
         hints.append(
             "Do not use `param cost := 'A' 5 ...;` or `{ 'A' 5 }` in model mode. "
             "Either inline the numbers directly (`5*x1 + 4*x2`) without `set`/`param`, "
-            "or declare `param cost {S};` before `data;` and assign `param cost := A 5 B 4;` after `data;`."
+            "or declare `param cost {S};` before `data;` and assign "
+            "`param cost := A 5 B 4;` after `data;`."
         )
 
     if re.search(
@@ -126,93 +169,135 @@ def _build_error_hint(error_message: str, failed_code: str) -> str:
     ):
         hints.append(
             "In AMPL model mode, inline sets MUST use braces and commas: "
-            "`set S := {'a', 'b'};` (not `set S := \"a\" \"b\";`), or put "
-            "unbraced assignments after `data;` (or omit unused sets)."
+            "`set S := {'a', 'b'};` (not `set S := \"a\" \"b\";`), "
+            "or put unbraced assignments after `data;` (or omit unused sets)."
         )
 
     if "is not defined" in lower_err:
+
         if re.search(r"\bsubject\s+to\b[^;]*\{", failed_code):
             hints.append(
-                "Do not group constraints inside `{ ... }`; declare each constraint "
-                "separately as `subject to Name: ...;`."
+                "Do not group constraints inside `{ ... }`; declare each "
+                "constraint separately as `subject to Name: ...;`."
             )
-        if re.search(r"\bset\s+\w+\s*:=\s*[^'\"{;\n]", model_part) or re.search(
-            r"\[[A-Za-z_][A-Za-z0-9_]*\]", model_part
+
+        if (
+            re.search(
+                r"\bset\s+\w+\s*:=\s*[^'\"{;\n]",
+                model_part,
+            )
+            or re.search(
+                r"\[[A-Za-z_][A-Za-z0-9_]*\]",
+                model_part,
+            )
         ):
             hints.append(
                 "In AMPL model mode, string elements must be quoted in braces "
-                "(`set S := {'A', 'B'};`) and string subscripts must be quoted (`x['A']`), "
-                "OR simplify by using scalar variables (`var x1 >= 0;`) and literal numbers."
+                "(`set S := {'A', 'B'};`) and string subscripts must be quoted "
+                "(`x['A']`), OR simplify by using scalar variables "
+                "(`var x1 >= 0;`) and literal numbers."
             )
+
         if not hints:
             hints.append(
-                "Ensure every symbol is declared before use, string literals in model "
-                "mode are quoted ('A'), and constraints are not wrapped in `{ ... }`."
+                "Ensure every symbol is declared before use, string literals "
+                "in model mode are quoted ('A'), and constraints are not "
+                "wrapped in `{ ... }`."
             )
 
     if "syntax error" in lower_err:
+
         if any(op in error_message for op in (">=", "<=", "==")):
             hints.append(
                 "Every constraint MUST start with `subject to ConstraintName:` "
                 "(e.g. `subject to TotalUnits: x1 + x2 >= 100;`)."
             )
-        if not re.search(r"\b(?:minimize|maximize)\b", model_part, re.IGNORECASE) or (
-            "sum {" in error_message and not any(op in error_message for op in (">=", "<=", "=="))
+
+        if (
+            not re.search(
+                r"\b(?:minimize|maximize)\b",
+                model_part,
+                re.IGNORECASE,
+            )
+            or (
+                "sum {" in error_message
+                and not any(op in error_message for op in (">=", "<=", "=="))
+            )
         ):
             hints.append(
-                "Every objective MUST start with `minimize Name:` or `maximize Name:` "
+                "Every objective MUST start with `minimize Name:` or "
+                "`maximize Name:` "
                 "(e.g. `minimize TotalCost: 5*x1 + 4*x2;`)."
             )
+
         if not hints:
             hints.append(
                 "Check for missing `;`, missing `minimize`/`subject to` headers, "
-                "or simplify by declaring scalar variables (`var x1 >= 0;`) with literal numbers."
+                "or simplify by declaring scalar variables (`var x1 >= 0;`) "
+                "with literal numbers."
             )
 
     if "no value for" in lower_err or "already defined" in lower_err:
         hints.append(
-            "Ensure every declared set/parameter has values (in `data;` or inline) and "
-            "no symbol is declared twice."
+            "Ensure every declared set/parameter has values (in `data;` or inline) "
+            "and no symbol is declared twice."
         )
 
     if "missing an objective or constraints" in lower_err:
         hints.append(
-            "Do not simplify the model. Translate the JSON faithfully: declare every parameter "
-            "as `param`, every variable as `var`, then write exactly one `minimize`/`maximize` "
-            "and every `subject to` constraint from the JSON. A file with only `var` lines is invalid."
+            "Do not simplify the model. Translate the JSON faithfully: declare "
+            "every parameter as `param`, every variable as `var`, then write "
+            "exactly one `minimize`/`maximize` and every `subject to` constraint "
+            "from the JSON. A file with only `var` lines is invalid."
         )
 
     if not hints:
         return ""
+
     return "Hint:\n- " + "\n- ".join(hints) + "\n\n"
+
 
 def _looks_like_a_model(ampl_code: str) -> bool:
     """True iff the AMPL code contains an objective AND at least one constraint."""
-    has_obj = bool(re.search(r"(?m)^\s*(?:minimize|maximize)\b", ampl_code))
-    has_con = bool(re.search(r"(?m)^\s*subject\s+to\b", ampl_code))
+
+    has_obj = bool(
+        re.search(
+            r"(?m)^\s*(?:minimize|maximize)\b",
+            ampl_code,
+        )
+    )
+
+    has_con = bool(
+        re.search(
+            r"(?m)^\s*subject\s+to\b",
+            ampl_code,
+        )
+    )
+
     return has_obj and has_con
 
+
 def stage_define_ampl(
-    inference_engine : Inference,
+    inference_engine: Inference,
     task: str,
     max_new_tokens: int = 2000,
     max_attempts: int = 10,
     solver: str = "highs",
     ampl_executable: str = "ampl",
-    timeout_seconds: int = 30
-) -> str:
+    timeout_seconds: int = 30,
+) -> AmplRunResult:
     """
     Generate an AMPL model for `task` and iteratively fix solver/compiler errors.
 
     Runs up to `max_attempts` iterations against the local AMPL executable.
-    Returns the extracted AMPL model as soon as it compiles and runs cleanly,
-    or the final candidate if all attempts fail.
+    Returns the `AmplRunResult` as soon as the model compiles and runs cleanly,
+    or the final attempt's `AmplRunResult` if all attempts fail.
     """
     if max_attempts < 1:
         raise ValueError("max_attempts must be at least 1")
 
     system_prompt = (
-                "You translate a STRUCTURED OPTIMIZATION MODEL in JSON into a valid AMPL model.\n"
+        "You translate a STRUCTURED OPTIMIZATION MODEL in JSON into a valid AMPL model.\n"
         "The JSON is complete and authoritative. Your job is FIDELITY, not simplification.\n"
         "\n"
         "FIDELITY RULES (most important):\n"
@@ -244,11 +329,14 @@ def stage_define_ampl(
         "subject to Budget: x_condos + x_detached <= budget;\n"
         "subject to MinCondos: x_condos >= 0.2 * budget;"
     )
+
     inference_engine.set_sys_prompt(system_prompt)
 
     initial_prompt = f"Optimization problem:\n{task}\n"
     last_ampl_code = ""
     last_error = ""
+    last_result: AmplRunResult | None = None
+
     seen_failed_codes: set[str] = set()
     seen_errors: set[str] = set()
     repeat_count = 0
@@ -262,7 +350,8 @@ def stage_define_ampl(
             repeat_note = (
                 "IMPORTANT: You repeated the same mistake as an earlier attempt. "
                 "Do NOT repeat the previous pattern—change the AMPL syntax causing the error "
-                "(for example, fix string quoting/`data;` syntax, remove unit strings, or use simple scalar variables like `var x1 >= 0;`).\n\n"
+                "(for example, fix string quoting/`data;` syntax, remove unit strings, "
+                "or use simple scalar variables like `var x1 >= 0;`).\n\n"
                 if repeated
                 else ""
             )
@@ -300,10 +389,12 @@ def stage_define_ampl(
 
         candidate_code = result.ampl_code or raw_reply
         if result.success and not _looks_like_a_model(result.ampl_code or ""):
-            from types import SimpleNamespace
-            result = SimpleNamespace(
+            result = AmplRunResult(
                 success=False,
                 ampl_code=candidate_code,
+                stdout=result.stdout,
+                stderr=result.stderr,
+                returncode=result.returncode,
                 error_message=(
                     "model.ampl: model is missing an objective or constraints. "
                     "Every AMPL model MUST contain exactly one `minimize`/`maximize` "
@@ -312,8 +403,28 @@ def stage_define_ampl(
             )
 
         if result.success:
-            print(f"[stage_define_ampl] Compiled successfully on attempt {attempt}/{max_attempts}.")
-            return result.ampl_code
+            print(
+                f"[stage_define_ampl] Compiled successfully "
+                f"on attempt {attempt}/{max_attempts}."
+            )
+            print(
+                f"[stage_define_ampl] Solver status: {result.solve_result} "
+                f"(code={result.solve_result_num})"
+            )
+            if result.solve_message:
+                print(f"[stage_define_ampl] Solver message: {result.solve_message}")
+            if result.objectives:
+                for obj_name, obj_val in result.objectives.items():
+                    print(f"[stage_define_ampl] Objective {obj_name} = {obj_val}")
+            else:
+                print("[stage_define_ampl] Objective: none")
+            if result.variables:
+                print("[stage_define_ampl] Variables:")
+                for var_name, var_val in result.variables.items():
+                    print(f"  {var_name} = {var_val}")
+            else:
+                print("[stage_define_ampl] Variables: none")
+            return result
 
         norm_code = _normalize_code(candidate_code)
         norm_error = _normalize_error(result.error_message)
@@ -323,18 +434,35 @@ def stage_define_ampl(
         seen_failed_codes.add(norm_code)
         seen_errors.add(norm_error)
 
+        last_result = result
         last_ampl_code = candidate_code
         last_error = result.error_message
-        print(
-            f"[stage_define_ampl] Attempt {attempt}/{max_attempts} failed:\n"
-            f"{last_error}"
-        )
+
+        header = f"[stage_define_ampl] Attempt {attempt}/{max_attempts} failed"
+        if result.solve_result is not None:
+            header += (
+                f" (solve_result={result.solve_result}, code={result.solve_result_num}"
+            )
+            if result.solve_message:
+                header += f", {result.solve_message}"
+            header += ")"
+        print(f"{header}:\n{last_error}")
 
     print(
         f"[stage_define_ampl] Warning: failed to compile AMPL model after "
         f"{max_attempts} attempts."
     )
-    return last_ampl_code
+    if last_result is None:
+        return AmplRunResult(
+            success=False,
+            ampl_code=last_ampl_code,
+            stdout="",
+            stderr="",
+            returncode=None,
+            error_message=last_error or "Failed to generate an AMPL model.",
+        )
+    return last_result
+
 
 def stage_validate_model(
     modeller_output: str | dict,
@@ -344,8 +472,15 @@ def stage_validate_model(
     judge_model: str = "gemini-3.8-flash",
     validator: ModellerSemanticValidator | None = None,
 ) -> SemanticValidationResult:
-    """Validate semantic/logical equivalence of Stage-1 JSON against ground truth."""
-    semantic_validator = validator or ModellerSemanticValidator(model=judge_model)
+    """
+    Validate semantic/logical equivalence of Stage-1 JSON against ground truth.
+    """
+
+    semantic_validator = (
+        validator
+        or ModellerSemanticValidator(model=judge_model)
+    )
+
     return semantic_validator.validate(
         modeller_output=modeller_output,
         parameters_json=parameters_json,
@@ -356,24 +491,58 @@ def stage_validate_model(
 
 # MANUAL TESTING
 if __name__ == "__main__":
+
     from main import models
+    from model_serving import OV_Local_Inference
     from tasks_library.linear_programming import LP_TASKS_COLLECTION
 
     task = LP_TASKS_COLLECTION["minimize_retail_store_simple"].task
     params = LP_TASKS_COLLECTION["minimize_retail_store_simple"].params
-    model = models["Qwen2"]
 
-    inference_engine = OV_Local_Inference(None, model.local_path, "i8", "GPU")
+    model = models["Qwen2-5"]
+
+    if not model.enable_model():
+        raise RuntimeError(f"Failed to download {model.hf_name}")
+
+    inference_engine = OV_Local_Inference(
+        None,
+        model.local_path,
+        "i8",
+        "GPU",
+    )
+
+    # inference_engine = PyTorch_CUDA_Inference(
+    #         system_prompt=None,
+    #         model_path=model.hf_name,
+    #         weights_format=model.weights_format
+    # )
 
     print("=== STAGE 1: CREATE MATH MODEL ===")
-    raw_json, json_errors = stage_model_task(task, inference_engine)
+
+    raw_json, json_errors = stage_model_task(
+        task,
+        inference_engine,
+    )
+
     print(raw_json)
+
     for e in json_errors:
         print(f"  ! {e}")
 
-    is_valid = stage_validate_model(modeller_output=raw_json, parameters_json=params, problem_description=task).is_valid
+    is_valid = stage_validate_model(
+        modeller_output=raw_json,
+        parameters_json=params,
+        problem_description=task,
+    ).is_valid
 
-    print("Modeller output was marked as: ", "valid" if is_valid else "invalid")
-    
+    print(
+        "Modeller output was marked as:",
+        "valid" if is_valid else "invalid",
+    )
+
     print("=== STAGE 2: DEFINE AMPL ===")
-    print(stage_define_ampl(inference_engine, raw_json))
+
+    
+    result = stage_define_ampl(inference_engine, raw_json)
+
+    print(result)

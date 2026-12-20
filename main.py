@@ -1,4 +1,4 @@
-from model_serving import ModelStruct, OV_Local_Inference
+from model_serving import ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
 from tasks_library.task_util import Task
 from semantic_validator import ModellerSemanticValidator
 from tasks_library.NLP4LP import NLP4LP_EASY
@@ -9,12 +9,21 @@ from pathlib import Path
 CONTEXT_DIR = Path(__file__).parent
 
 models = dict({
-    # "TinyLlama-1.1B_int4" : ModelStruct("TinyLlama/TinyLlama-1.1B-Chat-v1.0",
-    #                                     CONTEXT_DIR / "models/TinyLlama_1_1b_v1_ov",
-    #                                     "int4"),
-    "Qwen2" : ModelStruct("Qwen/Qwen2-7B-Instruct",
-                                    CONTEXT_DIR / "models/Qwen2", 
-                                    "fp16")
+    "Qwen2-5" : ModelStruct("Qwen/Qwen2.5-7B-Instruct",
+                                    CONTEXT_DIR / "models/Qwen2-5", 
+                                    "int4"),
+    # "Phi3_5_4B" : ModelStruct("microsoft/Phi-3.5-mini-instruct",
+    #                                     CONTEXT_DIR / "models/Phi3_5", 
+    #                                     "fp16"),
+    # "Mistral12B" : ModelStruct("mistralai/Mistral-Nemo-Instruct-2407", 
+    #                                 CONTEXT_DIR / "models/mistral_nemo",
+    #                                 "int4"),
+    # "Bielik7B" : ModelStruct("speakleash/Bielik-Minitron-7B-v3.0-Instruct",
+    #                                 CONTEXT_DIR / "models/bielik_minitron",
+    #                                 "int4"),
+    # "LLama8B" : ModelStruct("meta-llama/Llama-3.1-8B-Instruct",
+    #                                     CONTEXT_DIR / "models/llama_3-1",
+    #                                   "int4")
 })
 
 def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : str = "CPU"):
@@ -27,6 +36,7 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : s
     inference_engines = {}
     for m in models.keys():
         inference_engines[m] = OV_Local_Inference(None, models[m].local_path, models[m].weights_format, inf_device)
+        # inference_engines[m] = PyTorch_CUDA_Inference(None, models[m].hf_name, models[m].weights_format)
 
     semantic_validator = ModellerSemanticValidator()
 
