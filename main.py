@@ -28,7 +28,7 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : s
     for m in models.keys():
         inference_engines[m] = OV_Local_Inference(None, models[m].local_path, models[m].weights_format, inf_device)
 
-    # semantic_validator = ModellerSemanticValidator()
+    semantic_validator = ModellerSemanticValidator()
 
     # CHECK ALL TASKS
     for i, t in enumerate(tasks.keys()):
@@ -63,7 +63,7 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : s
 
             print(f"[{m}] Stage-1 semantic validation OK ({sem_result.summary}).")
 
-            ampl_model = stage_define_ampl(models[m], raw_json)
+            ampl_model = stage_define_ampl(inference_engines[m], raw_json)
             print(f"==> {m} prepared AMPL model for task {t}:")
             print(ampl_model)
 
