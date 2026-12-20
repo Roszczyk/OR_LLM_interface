@@ -3,7 +3,7 @@ import openvino_genai
 import os
 from pathlib import Path
 
-from save_model import download_model
+from .save_model import download_model
 
 class ModelStruct:
     def __init__(self, hf_name : str, local_path : Path, weights_format : str):

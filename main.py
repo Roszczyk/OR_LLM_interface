@@ -1,8 +1,8 @@
-from model_serving import ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
+from src.model_serving import ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
+from src.semantic_validator import ModellerSemanticValidator
+from src.or_stages import stage_model_task, stage_define_ampl, stage_validate_model
 from tasks_library.task_util import Task
-from semantic_validator import ModellerSemanticValidator
 from tasks_library.NLP4LP import NLP4LP_EASY
-from or_stages import stage_model_task, stage_define_ampl, stage_validate_model
 
 from pathlib import Path
 
