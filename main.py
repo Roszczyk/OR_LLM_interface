@@ -1,4 +1,4 @@
-from model_serving import ModelStruct
+from model_serving import ModelStruct, OV_Local_Inference
 from tasks_library.task_util import Task
 from semantic_validator import ModellerSemanticValidator
 from tasks_library.NLP4LP import NLP4LP_EASY
@@ -17,12 +17,16 @@ models = dict({
                                     "fp16")
 })
 
-def run(models : dict[str, ModelStruct], tasks : dict[str, Task]):
+def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : str = "CPU"):
     # COLLECT ALL MODELS
     print("[ INFO ] Collecting all the models...")
     for m in list(models.keys()):
         if not models[m].enable_model():
             models.pop(m)
+
+    inference_engines = {}
+    for m in models.keys():
+        inference_engines[m] = OV_Local_Inference(None, models[m].local_path, models[m].weights_format, inf_device)
 
     semantic_validator = ModellerSemanticValidator()
 
@@ -31,10 +35,10 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task]):
         if i == 2:
             break
         print(f"=== TASK {t} ===")
-        task_obj = tasks[t];
+        task_obj = tasks[t]
 
-        for m in models.keys():
-            raw_json, json_errors = stage_model_task(models[m], tasks[t].task)
+        for m in inference_engines.keys():
+            raw_json, json_errors = stage_model_task(tasks[t].task, inference_engines[m])
             if json_errors:
                 print(f"[{m}] Stage-1 JSON invalid for task {t}:")
                 for e in json_errors:
@@ -59,10 +63,10 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task]):
 
             print(f"[{m}] Stage-1 semantic validation OK ({sem_result.summary}).")
 
-            ampl_model = stage_define_ampl(models[m], raw_json)
+            ampl_model = stage_define_ampl(inference_engines[m], raw_json)
             print(f"==> {m} prepared AMPL model for task {t}:")
             print(ampl_model)
 
 
 if __name__ == "__main__":
-    run(models, NLP4LP_EASY)
+    run(models, NLP4LP_EASY, "GPU")
