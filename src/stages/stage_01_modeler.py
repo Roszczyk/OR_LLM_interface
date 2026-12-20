@@ -4,7 +4,7 @@ from ..model_serving import ModelStruct
 
 class STAGE_01_Modeler(StageLLM):
     def __init__(self, model : ModelStruct, inference_engine_type : str = "openvino", inference_device : str = "CPU"):
-        super().__init__(model, inference_engine_type, "CPU")
+        super().__init__(model, inference_engine_type, inference_device)
         self.system_prompt = """
 You convert word problems into optimization-model JSON.
 

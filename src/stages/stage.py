@@ -21,7 +21,8 @@ class StageLLM(Stage):
 
     def simple_run(self, user_prompt : str, max_new_tokens = 2000):
         reply = self.inference_engine.run_inference(
-            self.postprocess_user_input(user_prompt)
+            self.postprocess_user_input(user_prompt), 
+            max_new_tokens
         )
         print(reply)
         return reply
