@@ -1,4 +1,3 @@
-from ..model_serving import Inference, PyTorch_CUDA_Inference
 from ..model_schema import ModelSchemaValidator
 from ..semantic_validator import ModellerSemanticValidator, SemanticValidationResult
 
