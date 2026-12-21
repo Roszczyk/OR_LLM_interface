@@ -18,7 +18,7 @@ class StageLLM(Stage):
             self.Inf = PyTorch_CUDA_Inference
         self.model = model
         self.inference_device = inference_device
-        self.inference_engine = self.Inf(None, model.local_path, model.weights_format, inference_device)
+        self.inference_engine = self.Inf(None, model.local_path, model.weights_format, self.inference_device)
 
     def postprocess_user_input(self, user_input):
         return user_input
@@ -28,7 +28,6 @@ class StageLLM(Stage):
             self.postprocess_user_input(user_prompt), 
             max_new_tokens
         )
-        print(reply)
         return reply
 
     def validate(self, reply):

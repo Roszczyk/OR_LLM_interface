@@ -1,11 +1,22 @@
 from .stage import Stage
-from .utils import CodeTips, _build_error_hint, _extract_error_window, _looks_like_a_model
+from .utils import CodeTips, _build_error_hint, _extract_error_window, _looks_like_a_model, _normalize_code, _normalize_error
 
 from ..ampl_runner import AmplRunResult
 
 class STAGE_04_Advisor(Stage):
     def __init__(self):
         self.iteration = 0
+        self.seen_failed_codes = set()
+        self.seen_errors = set()
+        self.repeat_count = 0
+        self.repeated = False
+
+    def reset(self):
+        self.iteration = 0
+        self.seen_failed_codes.clear()
+        self.seen_errors.clear()
+        self.repeat_count = 0
+        self.repeated = False
 
     def run(self, ampl_result : AmplRunResult) -> CodeTips:
         self.iteration += 1
@@ -15,6 +26,19 @@ class STAGE_04_Advisor(Stage):
             return CodeTips(True, code, "")
 
         error = ampl_result.error_message
+
+        norm_code = _normalize_code(code)
+        norm_error = _normalize_error(error)
+
+        self.repeated = (
+            norm_code in self.seen_failed_codes
+            or norm_error in self.seen_errors
+        )
+        if self.repeated:
+            self.repeat_count += 1
+        self.seen_failed_codes.add(norm_code)
+        self.seen_errors.add(norm_error)
+
         error_window = _extract_error_window(code, error)
         error_hint = _build_error_hint(error, code)
 
@@ -46,8 +70,4 @@ class STAGE_04_Advisor(Stage):
                 f"{error}"
             )
 
-        return CodeTips(
-            False,
-            previous_code=code,
-            suggestions="\n".join(suggestions),
-        )
+        return CodeTips(False, code, "\n".join(suggestions), self.repeat_count)
