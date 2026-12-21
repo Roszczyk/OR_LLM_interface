@@ -1,4 +1,4 @@
-from tasks_library.task_util import Task, Solution
+from .task_util import Task, Solution
 
 from pathlib import Path
 import json

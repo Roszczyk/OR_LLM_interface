@@ -4,7 +4,7 @@ import json
 import re
 from jsonschema import Draft7Validator
 
-from model_serving import Inference, OpenAI_Inference, Gemini_Inference
+from .model_serving import Inference, OpenAI_Inference, Gemini_Inference
 
 
 JUDGE_RESPONSE_SCHEMA = {

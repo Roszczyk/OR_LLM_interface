@@ -3,7 +3,7 @@ import openvino_genai
 import os
 from pathlib import Path
 
-from save_model import download_model
+from .save_model import download_model
 
 class ModelStruct:
     def __init__(self, hf_name : str, local_path : Path, weights_format : str):
@@ -41,7 +41,7 @@ class Inference:
         max_new_tokens: int = 2000,
         temperature: float | None = None,
     ) -> str:
-        assert False, f"this function should be overwritten by the child class, messages: '{messages}'"
+        raise Exception(f"this function should be overwritten by the child class, messages: '{messages}'")
 
 
 class OV_Local_Inference(Inference):

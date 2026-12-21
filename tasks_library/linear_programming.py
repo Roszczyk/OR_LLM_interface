@@ -1,4 +1,4 @@
-from tasks_library.task_util import Task
+from .task_util import Task
 
 linear_programming_minimize_retail_store_simple = Task(
     task = """
