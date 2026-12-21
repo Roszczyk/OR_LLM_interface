@@ -7,7 +7,8 @@ from ..semantic_validator import ModellerSemanticValidator, SemanticValidationRe
 
 
 class CodeTips:
-    def __init__(self, previous_code, suggestions):
+    def __init__(self, is_success, previous_code, suggestions):
+        self.is_success = is_success
         self.previous_code = previous_code
         self.suggestions = suggestions
 
