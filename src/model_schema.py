@@ -29,14 +29,13 @@ MODEL_SCHEMA = {
             "items": {
                 "type": "object",
                 "required": ["symbol", "type", "index_sets", "index_names",
-                             "description", "domain", "unit", "value"],
+                             "description", "unit", "value"],
                 "properties": {
                     "symbol":      {"type": "string"},
                     "type":        {"type": "string"},
                     "index_sets":  {"type": "array", "items": {"type": "string"}},
                     "index_names": {"type": "array", "items": {"type": "string"}},
                     "description": {"type": "string"},
-                    "domain":      {"type": "string"},
                     "unit":        {"type": ["string", "null"]},
                     "value":       {"anyOf": [
                         {"type": "number"},

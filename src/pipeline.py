@@ -38,13 +38,13 @@ class Pipeline:
         ### STAGE 1 - MODELER
         mathematical_model, errors = self.stage_1.run_and_validate(task)
         if self.verbose:
-            # if errors:
-            #     print(f"[STAGE 1 - Modeler] Errors: {errors}")
-            #     for e in errors:
-            #         print(f"   - {e}")
-            #     assert False, "exceptions in STAGE 1 JSON creation"
-            # else:
-            print(f"[STAGE 1 - Modeler] JSON OK")
+            if errors:
+                print(f"[STAGE 1 - Modeler] Errors: {errors}")
+                for e in errors:
+                    print(f"   - {e}")
+                assert False, "exceptions in STAGE 1 JSON creation"
+            else:
+                print(f"[STAGE 1 - Modeler] JSON OK")
         ### STAGE 2 - CODER
         code = self.stage_2.simple_run(mathematical_model, None)
         if self.verbose:
