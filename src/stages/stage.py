@@ -11,7 +11,8 @@ class Stage:
 class StageLLM(Stage):
     def __init__(self, model : ModelStruct, inference_engine_type : str = "openvino", inference_device : str = "CPU"):
         super().__init__()
-        assert inference_engine_type in ["openvino", "torch"]
+        assert inference_engine_type in ["openvino", "torch"], \
+            "Please choose inference engine from this list: `openvino`, `torch`"
         if inference_engine_type == "openvino":
             self.Inf = OV_Local_Inference
         elif inference_engine_type == "torch":
