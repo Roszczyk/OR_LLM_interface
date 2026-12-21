@@ -42,7 +42,7 @@ class Pipeline:
                 print(f"[STAGE 1 - Modeler] Errors: {errors}")
                 for e in errors:
                     print(f"   - {e}")
-                assert False, "exceptions in STAGE 1 JSON creation"
+                raise Exception("exceptions in STAGE 1 JSON creation")
             else:
                 print(f"[STAGE 1 - Modeler] JSON OK")
         ### STAGE 2 - CODER

@@ -41,7 +41,7 @@ class Inference:
         max_new_tokens: int = 2000,
         temperature: float | None = None,
     ) -> str:
-        assert False, f"this function should be overwritten by the child class, messages: '{messages}'"
+        raise Exception(f"this function should be overwritten by the child class, messages: '{messages}'")
 
 
 class OV_Local_Inference(Inference):

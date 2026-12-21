@@ -51,4 +51,4 @@ Your goal is to make the optimization results understandable and useful to the u
         return reply
 
     def run_and_validate(self, user_prompt, max_new_tokens=2000):
-        assert False, "Please use simple_run() for STAGE 5"
+        raise Exception("Please use simple_run() for STAGE 5")

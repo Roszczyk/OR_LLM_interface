@@ -8,6 +8,9 @@ class Stage:
     def postprocess_user_input(self, user_input : str) -> str:
         return user_input
 
+    def run(self):
+        raise Exception("This function needs to be overwritten by the child class")
+
 class StageLLM(Stage):
     def __init__(self, model : ModelStruct, inference_engine_type : str = "openvino", inference_device : str = "CPU"):
         super().__init__()
