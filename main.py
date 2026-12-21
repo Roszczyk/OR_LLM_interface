@@ -5,6 +5,9 @@ from tasks_library.task_util import Task
 from tasks_library.NLP4LP import NLP4LP_EASY
 
 from src.stages.stage_01_modeler import STAGE_01_Modeler
+from src.stages.stage_02_coder import STAGE_02_Coder
+from src.stages.stage_03_runner import STAGE_03_Runner
+from src.stages.stage_04_advisor import STAGE_04_Advisor
 
 from pathlib import Path
 
@@ -53,7 +56,7 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : s
             modeler = STAGE_01_Modeler(models[m], "openvino", "GPU")
             raw_json, json_errors = modeler.run_and_validate(tasks[t].task)
             if json_errors:
-                print(f"[{m}] Stage-1 JSON invalid for task {t}:")
+                print(f"[{m}][Stage 1] JSON invalid for task {t}:")
                 for e in json_errors:
                     print(f"   - {e}")
                 continue
