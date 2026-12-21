@@ -67,3 +67,11 @@ class Pipeline:
         result = self.stage_5.simple_run(task, ampl_result)
         if self.verbose:
             print(f"[STAGE 5 - Interpreter] Result: {result}")
+
+    def run_and_evaluate(self, task, iterations = 1):
+        ### Evaluation metrics
+        pipeline_mean_squared_error = 0
+        modeler_success_rate = 0
+
+        ### STAGE 1 - MODELER
+        mathematical_model, errors = self.stage_1.run_and_validate(task)
