@@ -3,7 +3,6 @@ from src.semantic_validator import ModellerSemanticValidator
 from tasks_library.task_util import Task
 from tasks_library.NLP4LP import NLP4LP_EASY
 
-from src.stages.stage_01_modeler import STAGE_01_Modeler
 from src.pipeline import Pipeline
 
 from pathlib import Path
@@ -35,49 +34,49 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : s
         if not models[m].enable_model():
             models.pop(m)
 
-    inference_engines = {}
-    for m in models.keys():
-        inference_engines[m] = OV_Local_Inference(None, models[m].local_path, models[m].weights_format, inf_device)
-        # inference_engines[m] = PyTorch_CUDA_Inference(None, models[m].hf_name, models[m].weights_format)
+    # inference_engines = {}
+    # for m in models.keys():
+    #     inference_engines[m] = OV_Local_Inference(None, models[m].local_path, models[m].weights_format, inf_device)
+    #     # inference_engines[m] = PyTorch_CUDA_Inference(None, models[m].hf_name, models[m].weights_format)
 
-    semantic_validator = ModellerSemanticValidator()
+    # semantic_validator = ModellerSemanticValidator()
 
-    # CHECK ALL TASKS
-    for i, t in enumerate(tasks.keys()):
-        if i == 2:
-            break
-        print(f"=== TASK {t} ===")
-        task_obj = tasks[t]
+    # # CHECK ALL TASKS
+    # for i, t in enumerate(tasks.keys()):
+    #     if i == 2:
+    #         break
+    #     print(f"=== TASK {t} ===")
+    #     task_obj = tasks[t]
 
-        for m in inference_engines.keys():
-            modeler = STAGE_01_Modeler(models[m], "openvino", "GPU")
-            raw_json, json_errors = modeler.run_and_validate(tasks[t].task)
-            if json_errors:
-                print(f"[{m}][Stage 1] JSON invalid for task {t}:")
-                for e in json_errors:
-                    print(f"   - {e}")
-                continue
-            print(f"[{m}] Stage-1 JSON OK.")
+    #     for m in inference_engines.keys():
+    #         modeler = STAGE_01_Modeler(models[m], "openvino", "GPU")
+    #         raw_json, json_errors = modeler.run_and_validate(tasks[t].task)
+    #         if json_errors:
+    #             print(f"[{m}][Stage 1] JSON invalid for task {t}:")
+    #             for e in json_errors:
+    #                 print(f"   - {e}")
+    #             continue
+    #         print(f"[{m}] Stage-1 JSON OK.")
 
-            print("Running Gemini semantic check...")
-            sem_result = stage_validate_model(
-                modeller_output=raw_json,
-                parameters_json=task_obj.params,
-                problem_info_json=task_obj.problem_info,
-                problem_description=task_obj.task,
-                validator=semantic_validator,
-            )
-            if not sem_result.is_valid:
-                print(f"[{m}] Stage-1 semantic validation FAILED for task {t}: {sem_result.summary}")
-                for issue in sem_result.issues:
-                    print(f"   - [{issue.severity.upper()}][{issue.category}] {issue.message}")
-                continue
+    #         print("Running Gemini semantic check...")
+    #         sem_result = stage_validate_model(
+    #             modeller_output=raw_json,
+    #             parameters_json=task_obj.params,
+    #             problem_info_json=task_obj.problem_info,
+    #             problem_description=task_obj.task,
+    #             validator=semantic_validator,
+    #         )
+    #         if not sem_result.is_valid:
+    #             print(f"[{m}] Stage-1 semantic validation FAILED for task {t}: {sem_result.summary}")
+    #             for issue in sem_result.issues:
+    #                 print(f"   - [{issue.severity.upper()}][{issue.category}] {issue.message}")
+    #             continue
 
-            print(f"[{m}] Stage-1 semantic validation OK ({sem_result.summary}).")
+    #         print(f"[{m}] Stage-1 semantic validation OK ({sem_result.summary}).")
 
-            ampl_model = stage_define_ampl(inference_engines[m], raw_json)
-            print(f"==> {m} prepared AMPL model for task {t}:")
-            print(ampl_model)
+    #         ampl_model = stage_define_ampl(inference_engines[m], raw_json)
+    #         print(f"==> {m} prepared AMPL model for task {t}:")
+    #         print(ampl_model)
 
 
 if __name__ == "__main__":
