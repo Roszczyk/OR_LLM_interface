@@ -48,7 +48,7 @@ Check whether all variables, parameters, constraints, and the objective correctl
 """
 
 class Evaluation:
-    def __init__(self, verbose = False):
+    def __init__(self, coder_max_attempts : int, verbose = False):
         self.verbose = verbose
         # Pipeline MSE variables
         self.pipeline_absolute_errors = []
@@ -57,7 +57,11 @@ class Evaluation:
         self.modeler_total_cases = 0
         self.modeler_success_rate_inference_engine = OpenAI_Inference(MODELER_SUCCESS_RATE_SYS_PROMPT)
         # Coder Avg Iterations to Success variables
+        self.coder_max_attempts = coder_max_attempts
         self.coder_iterations_to_success = []
+        self.coder_successful_runs = 0
+        self.coder_all_runs = 0
+        self.coder_remaining_iterations = []
         # Interpreter Success Rate variables
         self.interpreter_success_count = 0
 
@@ -84,3 +88,13 @@ class Evaluation:
         self.modeler_total_cases += 1
         if is_success:
             self.modeler_success_count += 1
+
+    def add_coder_iterations(self, success : bool, iterations : int):
+        self.coder_all_runs += 1
+        if success:
+            self.coder_successful_runs += 1
+            self.coder_iterations_to_success.append(iterations)
+            self.coder_remaining_iterations.append(self.coder_max_attempts - iterations + 1)
+        else:
+            self.coder_remaining_iterations.append(0)
+        
