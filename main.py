@@ -1,13 +1,10 @@
 from src.model_serving import ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
 from src.semantic_validator import ModellerSemanticValidator
-from src.stages.utils import stage_define_ampl, stage_validate_model
 from tasks_library.task_util import Task
 from tasks_library.NLP4LP import NLP4LP_EASY
 
 from src.stages.stage_01_modeler import STAGE_01_Modeler
-from src.stages.stage_02_coder import STAGE_02_Coder
-from src.stages.stage_03_runner import STAGE_03_Runner
-from src.stages.stage_04_advisor import STAGE_04_Advisor
+from src.pipeline import Pipeline
 
 from pathlib import Path
 
@@ -84,4 +81,7 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : s
 
 
 if __name__ == "__main__":
-    run(models, NLP4LP_EASY, "GPU")
+    # run(models, NLP4LP_EASY, "GPU")
+    qwen_pipeline = Pipeline(models["Qwen2-5"], inference_device="GPU")
+    qwen_pipeline.run(NLP4LP_EASY[list(NLP4LP_EASY.keys())[0]])
+

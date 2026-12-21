@@ -1,6 +1,7 @@
 from .stage import StageLLM
 
 from ..model_serving import ModelStruct
+from ..ampl_runner import AmplRunResult
 
 class STAGE_05_Interpreter(StageLLM):
     def __init__(self, model : ModelStruct, 
@@ -32,9 +33,22 @@ Your goal is to make the optimization results understandable and useful to the u
         super().__init__(model, inference_engine_type, inference_device)
         self.inference_engine = self.Inf(self.system_prompt, self.model.local_path, self.model.weights_format, inference_device)
 
-    def postprocess_user_input(self, task, solution_output):
+    def postprocess_user_input(self, task, solution_output : AmplRunResult):
         return f"""
 ### ORIGINAL TASK: {task}
 
-### MODEL OUTPUT: {solution_output}
+### MODEL OUTPUT: 
+# objectives : {solution_output.objectives}
+# variables : {solution_output.variables}
 """
+
+    def simple_run(self, task, solution_output, max_new_tokens = 2000):
+        input = self.postprocess_user_input(task, solution_output)
+        reply = self.inference_engine.run_inference(
+            input, 
+            max_new_tokens
+        )
+        return reply
+
+    def run_and_validate(self, user_prompt, max_new_tokens=2000):
+        assert False, "Please use simple_run() for STAGE 5"
