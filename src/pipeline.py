@@ -20,12 +20,13 @@ class Pipeline:
         self.coder_iterations = coder_iterations
         self.verbose = verbose
 
-    def coder_runner_advisor_loop(self, mathematical_model, tips : CodeTips):
+    def coder_runner_advisor_loop(self, mathematical_model, code_tips : CodeTips):
         while True:
             assert code_tips.repeat_count < self.coder_iterations
             if self.verbose:
                 print(f"[CODER-RUNNER-ADVISOR] Iteration number {code_tips.repeat_count}/{self.coder_iterations}")
-            code = self.stage_2.simple_run(mathematical_model, tips)
+            code = self.stage_2.simple_run(mathematical_model, code_tips)
+            print(code)
             ampl_result = self.stage_3.run(code)
             code_tips = self.stage_4.run(ampl_result)
             if code_tips.is_success:

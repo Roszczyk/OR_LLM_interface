@@ -133,12 +133,16 @@ _AMPL_ERROR_PATTERNS = [
 
 
 def extract_ampl_code(raw_response: str) -> str:
-    """Extract AMPL source from an LLM reply, stripping markdown fences if present."""
+    """Extract AMPL source from an LLM reply, stripping markdown fences and language labels."""
     blocks = [match.strip() for match in _FENCED_BLOCK_RE.findall(raw_response)]
     non_empty_blocks = [block for block in blocks if block]
     if non_empty_blocks:
-        return "\n\n".join(non_empty_blocks)
-    return raw_response.strip()
+        code = "\n\n".join(non_empty_blocks)
+    else:
+        code = raw_response.strip()
+    code = re.sub(r"(?im)^\s*ampl\s*$", "", code)
+    code = code.replace("</s>", "") # Remove LLM end-of-sequence token
+    return code.strip()
 
 
 def _strip_ampl_comments(code: str) -> str:
