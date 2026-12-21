@@ -67,3 +67,4 @@ class Pipeline:
         result = self.stage_5.simple_run(task, ampl_result)
         if self.verbose:
             print(f"[STAGE 5 - Interpreter] Result: {result}")
+        return result
