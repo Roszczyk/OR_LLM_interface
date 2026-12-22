@@ -29,9 +29,9 @@ models = dict({
 def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : str = "CPU"):
     # COLLECT ALL MODELS
     print("[ INFO ] Collecting all the models...")
-    for m in list(models.keys()):
-        if not models[m].enable_model():
-            models.pop(m)
+    # for m in list(models.keys()):
+    #     if not models[m].enable_model():
+    #         models.pop(m)
 
     # inference_engines = {}
     # for m in models.keys():
@@ -80,7 +80,7 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : s
 
 if __name__ == "__main__":
     # run(models, NLP4LP_EASY, "GPU")
-    qwen_pipeline = Pipeline(models["Qwen2-5"], inference_device="GPU")
+    qwen_pipeline = Pipeline(models["Qwen2-5"], inference_device="cuda", inference_engine_type="torch")
     # qwen_pipeline.run(NLP4LP_EASY[list(NLP4LP_EASY.keys())[0]].task)
     ev_c = qwen_pipeline.run_and_evaluate(NLP4LP_EASY[list(NLP4LP_EASY.keys())[0]])
     print(ev_c.get_evaluation_metrics())

@@ -1,6 +1,7 @@
 import openvino_genai
 
 import os
+import gc
 from pathlib import Path
 
 from .save_model import download_model
@@ -162,6 +163,8 @@ class Gemini_Inference(Inference):
 
 
 class PyTorch_CUDA_Inference(Inference):
+    _model_cache: dict[tuple, tuple] = {}
+
     def __init__(
         self,
         system_prompt: str,
@@ -184,15 +187,30 @@ class PyTorch_CUDA_Inference(Inference):
             "fp32": torch.float32,
             "f32": torch.float32,
         }
-        torch_dtype = dtype_map.get(weights_format.lower(), torch.float16)
+        dtype = dtype_map.get(weights_format.lower(), torch.float16)
 
         model_id = str(self.path)
-        self.tokenizer = AutoTokenizer.from_pretrained(model_id)
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model_id,
-            torch_dtype=torch_dtype,
-            device_map=self.device,
-        )
+        cache_key = (model_id, dtype, self.device)
+
+        if cache_key not in self._model_cache:
+            tokenizer = AutoTokenizer.from_pretrained(model_id)
+            model = AutoModelForCausalLM.from_pretrained(
+                model_id,
+                dtype=dtype,
+                device_map=self.device,
+            )
+            self._model_cache[cache_key] = (tokenizer, model)
+
+        self.tokenizer, self.model = self._model_cache[cache_key]
+
+    @classmethod
+    def clear_cache(cls):
+        import torch
+
+        cls._model_cache.clear()
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     def run_chat(
         self,

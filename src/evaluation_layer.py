@@ -6,6 +6,8 @@ Evaluation metrics:
  - Interpreter Success Rate - LLM as a judge - checking if Interpreter successfully explained the results to the user
 """
 
+from __future__ import annotations
+
 from .ampl_runner import AmplRunResult
 from .model_serving import OpenAI_Inference
 
