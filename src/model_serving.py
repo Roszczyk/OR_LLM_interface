@@ -79,7 +79,7 @@ class OpenAI_Inference(Inference):
     ):
         from openai import OpenAI
         super().__init__(system_prompt)
-        resolved_key = api_key or os.getenv("OPEN_API_KEY") or os.getenv("OPEN_AI_KEY")
+        resolved_key = api_key or os.getenv("OPENAI_API_KEY") or os.getenv("OPEN_AI_KEY")
         if not resolved_key:
             raise ValueError(
                 "An OpenAI API key is required. Pass `api_key` or set the OPENAI_API_KEY environment variable."
