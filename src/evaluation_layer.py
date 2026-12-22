@@ -6,7 +6,6 @@ Evaluation metrics:
  - Interpreter Success Rate - LLM as a judge - checking if Interpreter successfully explained the results to the user
 """
 
-from ..tasks_library.task_util import Task
 from .ampl_runner import AmplRunResult
 from .model_serving import OpenAI_Inference
 
@@ -91,7 +90,7 @@ class Evaluation:
         self.interpreter_total_cases = 0
         self.interpreter_success_rate_inference_engine = OpenAI_Inference(INTERPRETER_SUCCESS_RATE_SYS_PROMPT)
 
-    def add_pipeline_absolute_errors(self, task : Task, result : AmplRunResult):
+    def add_pipeline_absolute_errors(self, task : str, result : AmplRunResult):
         ground_truth = task.solution.objective
         test_value = result.objective_value
         absolute_error = abs(test_value - ground_truth)
@@ -99,7 +98,7 @@ class Evaluation:
             print(f"[PIPELINE ABSOLUTE ERROR] Error = {absolute_error}")
         self.pipeline_absolute_errors.append(absolute_error)
 
-    def add_modeler_success_count(self, task : Task, modeler_output : str):
+    def add_modeler_success_count(self, task : str, modeler_output : str):
         user_prompt = f"ORIGINAL TASK:\n{task}\n\nJSON MODEL:\n{modeler_output}"
         try:
             llm_reply = self.modeler_success_rate_inference_engine.run_inference(user_prompt)
@@ -124,7 +123,7 @@ class Evaluation:
         else:
             self.coder_remaining_iterations.append(0)
         
-    def add_interpreter_success_count(self, task : Task, ampl_output : AmplRunResult, interpreter_output : str):
+    def add_interpreter_success_count(self, task : str, ampl_output : AmplRunResult, interpreter_output : str):
         user_prompt = f"ORIGINAL TASK:\n{task}\n\n"
         user_prompt += f"SOLUTION:\nObjectives: {ampl_output.objectives}\nVariables: {ampl_output.variables}\n\n"
         user_prompt += f"INTERPRETER OUTPUT:\n{interpreter_output}"
