@@ -52,15 +52,6 @@ class OV_Local_Inference(Inference):
         self.device = device
         self.pipe = openvino_genai.LLMPipeline(str(self.path), self.device)
 
-    def run_inference(self, prompt : str, max_new_tokens: int = 2000):
-        response = self.client.responses.create(
-            model=self.model,
-            instructions=self.sys_prompt,
-            input=prompt,
-            max_output_tokens=max_new_tokens,
-        )
-        return response.output_text
-
     def run_chat(
         self,
         messages: list[dict[str, str]],

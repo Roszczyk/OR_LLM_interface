@@ -22,9 +22,9 @@ class Pipeline:
 
     def coder_runner_advisor_loop(self, mathematical_model, code_tips : CodeTips):
         while True:
-            assert code_tips.repeat_count < self.coder_iterations
+            assert code_tips.iteration < self.coder_iterations
             if self.verbose:
-                print(f"[CODER-RUNNER-ADVISOR] Iteration number {code_tips.repeat_count}/{self.coder_iterations}")
+                print(f"[CODER-RUNNER-ADVISOR] Iteration number {code_tips.iteration}/{self.coder_iterations}")
             code = self.stage_2.simple_run(mathematical_model, code_tips)
             ampl_result = self.stage_3.run(code)
             code_tips = self.stage_4.run(ampl_result)
@@ -68,7 +68,10 @@ class Pipeline:
             print(f"[STAGE 5 - Interpreter] Result: {result}")
         return result
 
-    def run_and_evaluate(self, task : str, iterations = 1):
+    def run_and_evaluate(self, task, iterations = 1):
+        # task needs to be Task object, but I can't add it in definition, because of imports issue
+        solution_objective = task.solution.objective
+        task = task.task
         evaluation_container = Evaluation(self.coder_iterations, self.verbose)
         for i in range(iterations):
             try:
@@ -87,7 +90,9 @@ class Pipeline:
                 ### STAGE 5 - INTERPRETER
                 interpreter_output = self.stage_5.simple_run(task, ampl_result)
                 evaluation_container.add_interpreter_success_count(task, ampl_result, interpreter_output)
-            except Exception:
+                evaluation_container.add_pipeline_absolute_errors(solution_objective, ampl_result)
+            except Exception as e:
+                print(e)
                 evaluation_container.add_run(False)
                 continue
             evaluation_container.add_run(True)

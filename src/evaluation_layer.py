@@ -90,10 +90,9 @@ class Evaluation:
         self.interpreter_total_cases = 0
         self.interpreter_success_rate_inference_engine = OpenAI_Inference(INTERPRETER_SUCCESS_RATE_SYS_PROMPT)
 
-    def add_pipeline_absolute_errors(self, task : str, result : AmplRunResult):
-        ground_truth = task.solution.objective
+    def add_pipeline_absolute_errors(self, objective_ground_truth : float, result : AmplRunResult):
         test_value = result.objective_value
-        absolute_error = abs(test_value - ground_truth)
+        absolute_error = abs(test_value - objective_ground_truth)
         if self.verbose:
             print(f"[PIPELINE ABSOLUTE ERROR] Error = {absolute_error}")
         self.pipeline_absolute_errors.append(absolute_error)
@@ -109,7 +108,7 @@ class Evaluation:
         string_correctness = splitted_reply[0]
         is_success = True if "True" in string_correctness else False
         if self.verbose:
-            print(f"[MODELER SUCCESS RATE TEST] LLM's answer:\n{llm_reply}")
+            print(f"[MODELER SUCCESS RATE TEST] LLM's answer: {llm_reply}")
         self.modeler_total_cases += 1
         if is_success:
             self.modeler_success_count += 1
@@ -117,9 +116,11 @@ class Evaluation:
     def add_coder_iterations(self, success : bool, iterations : int):
         self.coder_all_runs += 1
         if success:
+            if self.verbose:
+                print(f"[CODER EVALUATION] Coder succeeded in {iterations} iterations")
             self.coder_successful_runs += 1
             self.coder_iterations_to_success.append(iterations)
-            self.coder_remaining_iterations.append(self.coder_max_attempts - iterations + 1)
+            self.coder_remaining_iterations.append(self.coder_max_attempts - iterations)
         else:
             self.coder_remaining_iterations.append(0)
         
@@ -136,7 +137,7 @@ class Evaluation:
         string_correctness = splitted_reply[0]
         is_success = True if "True" in string_correctness else False
         if self.verbose:
-            print(f"[INTERPRETER SUCCESS RATE TEST] LLM's answer:\n{llm_reply}")
+            print(f"[INTERPRETER SUCCESS RATE TEST] LLM's answer: {llm_reply}")
         self.interpreter_total_cases += 1
         if is_success:
             self.interpreter_success_count += 1

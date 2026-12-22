@@ -82,7 +82,7 @@ if __name__ == "__main__":
     # run(models, NLP4LP_EASY, "GPU")
     qwen_pipeline = Pipeline(models["Qwen2-5"], inference_device="GPU")
     # qwen_pipeline.run(NLP4LP_EASY[list(NLP4LP_EASY.keys())[0]].task)
-    ev_c = qwen_pipeline.run_and_evaluate(NLP4LP_EASY[list(NLP4LP_EASY.keys())[0]].task)
+    ev_c = qwen_pipeline.run_and_evaluate(NLP4LP_EASY[list(NLP4LP_EASY.keys())[0]])
     print(ev_c.get_evaluation_metrics())
 
 
