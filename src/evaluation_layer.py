@@ -47,6 +47,27 @@ Expected JSON structure:
 Check whether all variables, parameters, constraints, and the objective correctly represent the original task.
 """
 
+INTERPRETER_SUCCESS_RATE_SYS_PROMPT = """
+You are an expert evaluator of mathematical optimization results and natural language explanations.
+Compare the original user task, the AMPL solver output, and the Interpreter's explanation.
+Determine whether the Interpreter correctly and accurately explains the solver results in the context of the original task.
+
+Check the following:
+Correctness: Are the reported objective value and decision variable values consistent with the AMPL output?
+Completeness: Does the explanation cover the most important results needed to answer the original task?
+Relevance: Does it directly address the user's original question?
+Consistency: Does it avoid contradictions, unsupported claims, or conclusions not justified by the solver output?
+Clarity: Is the explanation understandable and presented in a way that makes sense to the user?
+
+Do not penalize harmless differences in wording or formatting. The explanation does not need to mention every solver variable or technical detail, as long as it communicates the essential results correctly.
+Any incorrect numerical values, misinterpretation of the results, or significant unsupported conclusions make the explanation invalid.
+
+Your response MUST start with exactly one word:
+ - True – the Interpreter's explanation is correct and adequately answers the original task.
+ - False – the explanation contains factual errors, misinterpretations, or fails to answer the original task.
+Never write anything before True or False.
+"""
+
 class Evaluation:
     def __init__(self, coder_max_attempts : int, verbose = False):
         self.verbose = verbose
@@ -64,6 +85,8 @@ class Evaluation:
         self.coder_remaining_iterations = []
         # Interpreter Success Rate variables
         self.interpreter_success_count = 0
+        self.interpreter_total_cases = 0
+        self.interpreter_success_rate_inference_engine = OpenAI_Inference(INTERPRETER_SUCCESS_RATE_SYS_PROMPT)
 
     def add_pipeline_absolute_errors(self, task : Task, result : AmplRunResult):
         ground_truth = task.solution.objective
@@ -98,3 +121,20 @@ class Evaluation:
         else:
             self.coder_remaining_iterations.append(0)
         
+    def add_modeler_success_count(self, task : Task, ampl_output : AmplRunResult, interpreter_output : str):
+        user_prompt = f"ORIGINAL TASK:\n{task}\n\n"
+        user_prompt += f"SOLUTION:\nObjectives: {ampl_output.objectives}\nVariables: {ampl_output.variables}\n\n"
+        user_prompt += f"INTERPRETER OUTPUT:\n{interpreter_output}"
+        try:
+            llm_reply = self.interpreter_success_rate_inference_engine.run_inference(user_prompt)
+        except Exception as e:
+            print(f"[INTERPRETER SUCCESS RATE TEST] LLM Error: {e}")
+            return
+        splitted_reply = llm_reply.split()
+        string_correctness = splitted_reply[0]
+        is_success = True if "True" in string_correctness else False
+        if self.verbose:
+            print(f"[INTERPRETER SUCCESS RATE TEST] LLM's answer:\n{llm_reply}")
+        self.interpreter_total_cases += 1
+        if is_success:
+            self.interpreter_success_count += 1
