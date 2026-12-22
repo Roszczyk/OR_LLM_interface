@@ -4,7 +4,6 @@ from .stages.stage_03_runner import STAGE_03_Runner
 from .stages.stage_04_advisor import STAGE_04_Advisor
 from .stages.stage_05_interpreter import STAGE_05_Interpreter
 
-from .ampl_runner import AmplRunResult
 from .stages.utils import CodeTips
 
 class Pipeline:
@@ -35,7 +34,7 @@ class Pipeline:
                 return ampl_result
 
 
-    def run(self, task):
+    def run(self, task : str):
         ### STAGE 1 - MODELER
         mathematical_model, errors = self.stage_1.run_and_validate(task)
         if self.verbose:
