@@ -25,7 +25,7 @@ class STAGE_04_Advisor(Stage):
         code = ampl_result.ampl_code
 
         if ampl_result.success:
-            return CodeTips(True, code, "")
+            return CodeTips(True, code, "", self.repeat_count, self.iteration)
 
         error = ampl_result.error_message
 
@@ -72,7 +72,7 @@ class STAGE_04_Advisor(Stage):
                 f"{error}"
             )
 
-        return CodeTips(False, code, "\n".join(suggestions), self.repeat_count)
+        return CodeTips(False, code, "\n".join(suggestions), self.repeat_count, self.iteration)
 
 def _extract_error_window(
     code: str,

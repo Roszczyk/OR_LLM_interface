@@ -5,6 +5,7 @@ from .stages.stage_04_advisor import STAGE_04_Advisor
 from .stages.stage_05_interpreter import STAGE_05_Interpreter
 
 from .stages.utils import CodeTips
+from .evaluation_layer import Evaluation
 
 class Pipeline:
     def __init__(self, model, inference_engine_type = "openvino", inference_device = "CPU", 
@@ -21,17 +22,16 @@ class Pipeline:
 
     def coder_runner_advisor_loop(self, mathematical_model, code_tips : CodeTips):
         while True:
-            assert code_tips.repeat_count < self.coder_iterations
+            assert code_tips.iteration < self.coder_iterations
             if self.verbose:
-                print(f"[CODER-RUNNER-ADVISOR] Iteration number {code_tips.repeat_count}/{self.coder_iterations}")
+                print(f"[CODER-RUNNER-ADVISOR] Iteration number {code_tips.iteration}/{self.coder_iterations}")
             code = self.stage_2.simple_run(mathematical_model, code_tips)
-            print(code)
             ampl_result = self.stage_3.run(code)
             code_tips = self.stage_4.run(ampl_result)
             if code_tips.is_success:
                 if self.verbose:
                     print(f"[CODER-RUNNER-ADVISOR] SUCCESS")
-                return ampl_result
+                return ampl_result, code_tips
 
 
     def run(self, task : str):
@@ -61,9 +61,40 @@ class Pipeline:
             else:
                 print(f"[STAGE 4 - Advisor] CODE to be corrected")
         if not code_tips.is_success:
-            ampl_result = self.coder_runner_advisor_loop(mathematical_model, code_tips)
+            ampl_result, code_tips = self.coder_runner_advisor_loop(mathematical_model, code_tips)
         ### STAGE 5 - INTERPRETER
         result = self.stage_5.simple_run(task, ampl_result)
         if self.verbose:
             print(f"[STAGE 5 - Interpreter] Result: {result}")
         return result
+
+    def run_and_evaluate(self, task, iterations = 1):
+        # task needs to be Task object, but I can't add it in definition, because of imports issue
+        solution_objective = task.solution.objective
+        task = task.task
+        evaluation_container = Evaluation(self.coder_iterations, self.verbose)
+        for i in range(iterations):
+            try:
+                ### STAGE 1 - MODELER
+                mathematical_model, errors = self.stage_1.run_and_validate(task)
+                evaluation_container.add_modeler_success_count(task, mathematical_model)
+                ### STAGE 2 - CODER
+                code = self.stage_2.simple_run(mathematical_model, None)
+                ### STAGE 3 - RUNNER
+                ampl_result = self.stage_3.run(code)
+                ### STAGE 4 - ADVISOR
+                code_tips = self.stage_4.run(ampl_result)
+                if not code_tips.is_success:
+                    ampl_result, code_tips = self.coder_runner_advisor_loop(mathematical_model, code_tips)
+                evaluation_container.add_coder_iterations(code_tips.is_success, code_tips.iteration)
+                ### STAGE 5 - INTERPRETER
+                interpreter_output = self.stage_5.simple_run(task, ampl_result)
+                evaluation_container.add_interpreter_success_count(task, ampl_result, interpreter_output)
+                evaluation_container.add_pipeline_absolute_errors(solution_objective, ampl_result)
+            except Exception as e:
+                print(e)
+                evaluation_container.add_run(False)
+                continue
+            evaluation_container.add_run(True)
+        return evaluation_container
+        

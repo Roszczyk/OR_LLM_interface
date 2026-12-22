@@ -3,12 +3,13 @@ from ..semantic_validator import ModellerSemanticValidator, SemanticValidationRe
 
 
 class CodeTips:
-    def __init__(self, is_success, previous_code, suggestions, repeat_count = 0):
+    def __init__(self, is_success, previous_code, suggestions, repeat_count = 0, iteration = 0):
         self.is_success = is_success
         self.previous_code = previous_code
         self.suggestions = suggestions
         self.is_repeated = repeat_count > 0
         self.repeat_count = repeat_count
+        self.iteration = iteration
 
 def get_validator():
     return ModelSchemaValidator()
