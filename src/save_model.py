@@ -7,9 +7,3 @@ def download_model(model_name: str, weight_format : str, save_dir : Path):
     if "error" in result.stdout or "error" in result.stderr:
         raise Exception(f"Unable to download model {model_name}\nStderr: {result.stderr}")
     return result
-
-
-# MANUAL TESTING:
-if __name__ == "__main__":
-    save_dir = Path(__file__).parent / "models/Qwen2"
-    download_model("Qwen/Qwen2-7B", "fp16", save_dir)

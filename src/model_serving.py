@@ -215,14 +215,3 @@ class PyTorch_CUDA_Inference(Inference):
         generated_ids = self.model.generate(**inputs, **generate_kwargs)
         output_ids = generated_ids[0][len(inputs.input_ids[0]):]
         return self.tokenizer.decode(output_ids, skip_special_tokens=True)
-
-# MANUAL TESTING:
-if __name__ == "__main__":
-    CONTEXT = Path(__file__).parent
-    # tiny_llama_1_1b_model_path = CONTEXT / "models/TinyLlama_1_1b_v1_ov"
-    # tiny_llama_inference = OV_Local_Inference("What is mathematics?", tiny_llama_1_1b_model_path,
-    #                                           "i8", "CPU")
-    qwen2_7B_model_path = CONTEXT / "models/Qwen2-7B"
-    qwen2_7B_inference = OV_Local_Inference("Talk like a pirate", qwen2_7B_model_path,
-                                              "i8", "GPU")
-    print(qwen2_7B_inference.run_inference("What is mathematics?"))
