@@ -59,7 +59,8 @@ Relevance: Does it directly address the user's original question?
 Consistency: Does it avoid contradictions, unsupported claims, or conclusions not justified by the solver output?
 Clarity: Is the explanation understandable and presented in a way that makes sense to the user?
 
-Do not penalize harmless differences in wording or formatting. The explanation does not need to mention every solver variable or technical detail, as long as it communicates the essential results correctly.
+Do not penalize harmless differences in wording or formatting. The explanation does not need to mention every solver variable or \
+technical detail, as long as it communicates the essential results correctly.
 Any incorrect numerical values, misinterpretation of the results, or significant unsupported conclusions make the explanation invalid.
 
 Your response MUST start with exactly one word:
@@ -121,7 +122,7 @@ class Evaluation:
         else:
             self.coder_remaining_iterations.append(0)
         
-    def add_modeler_success_count(self, task : Task, ampl_output : AmplRunResult, interpreter_output : str):
+    def add_interpreter_success_count(self, task : Task, ampl_output : AmplRunResult, interpreter_output : str):
         user_prompt = f"ORIGINAL TASK:\n{task}\n\n"
         user_prompt += f"SOLUTION:\nObjectives: {ampl_output.objectives}\nVariables: {ampl_output.variables}\n\n"
         user_prompt += f"INTERPRETER OUTPUT:\n{interpreter_output}"
@@ -169,3 +170,18 @@ class Evaluation:
         # Interpreter Success Rate variables
         self.interpreter_success_count = 0
         self.interpreter_total_cases = 0
+
+    def add_other_container(self, other : Evaluation):
+        # Pipeline MSE variables
+        self.pipeline_absolute_errors += other.pipeline_absolute_errors
+        # Modeler Success Rate variables
+        self.modeler_success_count += other.modeler_success_count
+        self.modeler_total_cases += other.modeler_total_cases
+        # Coder Avg Iterations to Success variables
+        self.coder_iterations_to_success += other.coder_iterations_to_success
+        self.coder_successful_runs += other.coder_successful_runs
+        self.coder_all_runs += other.coder_all_runs
+        self.coder_remaining_iterations += other.coder_remaining_iterations
+        # Interpreter Success Rate variables
+        self.interpreter_success_count += other.interpreter_success_count
+        self.interpreter_total_cases += other.interpreter_total_cases
