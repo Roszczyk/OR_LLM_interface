@@ -70,7 +70,7 @@ class Pipeline:
 
     def run_and_evaluate(self, task : str, iterations = 1):
         evaluation_container = Evaluation(self.coder_iterations, self.verbose)
-        for i in iterations:
+        for i in range(iterations):
             try:
                 ### STAGE 1 - MODELER
                 mathematical_model, errors = self.stage_1.run_and_validate(task)
