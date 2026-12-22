@@ -138,3 +138,34 @@ class Evaluation:
         self.interpreter_total_cases += 1
         if is_success:
             self.interpreter_success_count += 1
+
+    def get_evaluation_metrics(self):
+        pipeline_mean_absolute_error = sum(self.pipeline_absolute_errors)/len(self.pipeline_absolute_errors)
+        modeler_success_rate = self.modeler_success_count / self.modeler_total_cases
+        coder_mean_remaining = sum(self.coder_remaining_iterations)/len(self.coder_remaining_iterations)
+        coder_mean_iterations_necessary = sum(self.coder_iterations_to_success) / len(self.coder_iterations_to_success)
+        coder_success_rate = self.coder_successful_runs / self.coder_all_runs
+        interpreter_success_rate = self.interpreter_success_count / self.interpreter_total_cases
+        return {
+            "PIPELINE_MAE" : pipeline_mean_absolute_error,
+            "MODELER_SUCCESS_RATE" : modeler_success_rate,
+            "CODER_MEAN_REMAINING" : coder_mean_remaining,
+            "CODER_MEAN_NECESSARY" : coder_mean_iterations_necessary,
+            "CODER_SUCCESS_RATE" : coder_success_rate,
+            "INTERPRETER_SUCCESS_RATE" : interpreter_success_rate
+        }
+
+    def reset(self):
+        # Pipeline MSE variables
+        self.pipeline_absolute_errors = []
+        # Modeler Success Rate variables
+        self.modeler_success_count = 0
+        self.modeler_total_cases = 0
+        # Coder Avg Iterations to Success variables
+        self.coder_iterations_to_success = []
+        self.coder_successful_runs = 0
+        self.coder_all_runs = 0
+        self.coder_remaining_iterations = []
+        # Interpreter Success Rate variables
+        self.interpreter_success_count = 0
+        self.interpreter_total_cases = 0
