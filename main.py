@@ -1,5 +1,4 @@
-from src.model_serving import ModelStruct, OV_Local_Inference, PyTorch_CUDA_Inference
-from src.semantic_validator import ModellerSemanticValidator
+from src.model_serving import ModelStruct
 from tasks_library.task_util import Task
 from tasks_library.NLP4LP import NLP4LP_EASY
 
@@ -82,5 +81,5 @@ def run(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : s
 if __name__ == "__main__":
     # run(models, NLP4LP_EASY, "GPU")
     qwen_pipeline = Pipeline(models["Qwen2-5"], inference_device="GPU")
-    qwen_pipeline.run(NLP4LP_EASY[list(NLP4LP_EASY.keys())[0]])
+    qwen_pipeline.run(NLP4LP_EASY[list(NLP4LP_EASY.keys())[0]].task)
 
