@@ -74,6 +74,8 @@ class Evaluation:
         self.verbose = verbose
         # Pipeline MSE variables
         self.pipeline_absolute_errors = []
+        self.all_runs = 0
+        self.unsuccessfull_runs = 0
         # Modeler Success Rate variables
         self.modeler_success_count = 0
         self.modeler_total_cases = 0
@@ -147,14 +149,21 @@ class Evaluation:
         coder_mean_iterations_necessary = sum(self.coder_iterations_to_success) / len(self.coder_iterations_to_success)
         coder_success_rate = self.coder_successful_runs / self.coder_all_runs
         interpreter_success_rate = self.interpreter_success_count / self.interpreter_total_cases
+        fail_rate = self.unsuccessfull_runs / self.all_runs
         return {
             "PIPELINE_MAE" : pipeline_mean_absolute_error,
             "MODELER_SUCCESS_RATE" : modeler_success_rate,
             "CODER_MEAN_REMAINING" : coder_mean_remaining,
             "CODER_MEAN_NECESSARY" : coder_mean_iterations_necessary,
             "CODER_SUCCESS_RATE" : coder_success_rate,
-            "INTERPRETER_SUCCESS_RATE" : interpreter_success_rate
+            "INTERPRETER_SUCCESS_RATE" : interpreter_success_rate,
+            "FAIL_RATE" : fail_rate
         }
+
+    def add_run(self, was_successful):
+        self.all_runs += 1
+        if not was_successful:
+            self.unsuccessfull_runs += 1
 
     def reset(self):
         # Pipeline MSE variables

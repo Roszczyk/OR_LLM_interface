@@ -72,7 +72,7 @@ class STAGE_04_Advisor(Stage):
                 f"{error}"
             )
 
-        return CodeTips(False, code, "\n".join(suggestions), self.repeat_count)
+        return CodeTips(False, code, "\n".join(suggestions), self.repeat_count, self.iteration)
 
 def _extract_error_window(
     code: str,
