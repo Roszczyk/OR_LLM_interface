@@ -170,6 +170,9 @@ class Evaluation:
     def reset(self):
         # Pipeline MSE variables
         self.pipeline_absolute_errors = []
+        self.all_runs = 0
+        self.unsuccessfull_runs = 0
+        # Modeler Success Rate variables
         # Modeler Success Rate variables
         self.modeler_success_count = 0
         self.modeler_total_cases = 0
@@ -185,6 +188,9 @@ class Evaluation:
     def add_other_container(self, other : Evaluation):
         # Pipeline MSE variables
         self.pipeline_absolute_errors += other.pipeline_absolute_errors
+        self.all_runs += other.all_runs
+        self.unsuccessfull_runs += other.unsuccessfull_runs
+        # Modeler Success Rate variables
         # Modeler Success Rate variables
         self.modeler_success_count += other.modeler_success_count
         self.modeler_total_cases += other.modeler_total_cases
