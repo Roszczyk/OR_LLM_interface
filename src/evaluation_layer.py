@@ -96,7 +96,7 @@ class Evaluation:
         test_value = result.objective_value
         absolute_error = abs(test_value - objective_ground_truth)
         if self.verbose:
-            print(f"[PIPELINE ABSOLUTE ERROR] Error = {absolute_error}")
+            print(f"[PIPELINE ABSOLUTE ERROR] Error = {absolute_error} (ground truth: {objective_ground_truth}, result: {test_value})")
         self.pipeline_absolute_errors.append(absolute_error)
 
     def add_modeler_success_count(self, task : str, modeler_output : str):
