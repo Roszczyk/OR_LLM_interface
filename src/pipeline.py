@@ -22,7 +22,7 @@ class Pipeline:
 
     def coder_runner_advisor_loop(self, mathematical_model, code_tips : CodeTips):
         while True:
-            assert code_tips.iteration < self.coder_iterations
+            assert code_tips.iteration < self.coder_iterations, f"Coder couldn't write a compilable code in {code_tips.iteration} attempts"
             if self.verbose:
                 print(f"[CODER-RUNNER-ADVISOR] Iteration number {code_tips.iteration}/{self.coder_iterations}")
             code = self.stage_2.simple_run(mathematical_model, code_tips)
@@ -95,6 +95,7 @@ class Pipeline:
                 evaluation_container.add_interpreter_success_count(task, ampl_result, interpreter_output)
                 evaluation_container.add_pipeline_absolute_errors(solution_objective, ampl_result)
             except Exception as e:
+                print("EXCEPTION HAPPENED: ", e)
                 evaluation_container.add_run(False)
             self.reset_stages_data()
             evaluation_container.add_run(True)
