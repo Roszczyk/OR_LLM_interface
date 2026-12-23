@@ -68,6 +68,9 @@ class Pipeline:
             print(f"[STAGE 5 - Interpreter] Result: {result}")
         return result
 
+    def reset_stages_data(self):
+        self.stage_4.reset()
+
     def run_and_evaluate(self, task, iterations = 1):
         # task needs to be Task object, but I can't add it in definition, because of imports issue
         solution_objective = task.solution.objective
@@ -95,6 +98,7 @@ class Pipeline:
                 print(e)
                 evaluation_container.add_run(False)
                 continue
+            self.reset_stages_data()
             evaluation_container.add_run(True)
         return evaluation_container
         
