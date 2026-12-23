@@ -49,7 +49,7 @@ Every numeric value in the problem must appear verbatim in some parameter's "val
 
 Now model the following task. Output only the six-key JSON object.
 """
-        self.inference_engine = self.Inf(self.system_prompt, self.model.local_path, self.model.weights_format, self.inference_device)
+        self.inference_engine = self.Inf(self.system_prompt, self.model_source, self.model.weights_format, self.inference_device)
 
     def postprocess_user_input(self, user_input : str):
             postprocessed = (

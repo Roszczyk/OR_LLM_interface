@@ -41,7 +41,7 @@ class STAGE_02_Coder(StageLLM):
             "subject to MinCondos: x_condos >= 0.2 * budget;"
         )
         super().__init__(model, inference_engine_type, inference_device)
-        self.inference_engine = self.Inf(self.system_prompt, self.model.local_path, self.model.weights_format, inference_device)
+        self.inference_engine = self.Inf(self.system_prompt, self.model_source, self.model.weights_format, inference_device)
         self.retry_temperature = None
 
     def postprocess_user_input(self, opt_model :str, tips : CodeTips = None):

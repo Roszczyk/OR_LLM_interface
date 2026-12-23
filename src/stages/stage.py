@@ -16,13 +16,27 @@ class StageLLM(Stage):
         super().__init__()
         assert inference_engine_type in ["openvino", "torch"], \
             "Please choose inference engine from this list: `openvino`, `torch`"
-        if inference_engine_type == "openvino":
-            self.Inf = OV_Local_Inference
-        elif inference_engine_type == "torch":
-            self.Inf = PyTorch_CUDA_Inference
         self.model = model
         self.inference_device = inference_device
-        self.inference_engine = self.Inf(None, model.local_path, model.weights_format, self.inference_device)
+
+        if inference_engine_type == "openvino":
+            self.Inf = OV_Local_Inference
+            self.model_source = model.local_path
+        elif inference_engine_type == "torch":
+            self.Inf = PyTorch_CUDA_Inference
+            weight_files = (
+                "model.safetensors",
+                "model.safetensors.index.json",
+                "pytorch_model.bin",
+                "pytorch_model.bin.index.json",
+            )
+            has_torch_weights = model.local_path.is_dir() and any(
+                (model.local_path / f).exists() for f in weight_files
+            )
+            self.model_source = model.local_path if has_torch_weights else model.hf_name
+        # self.model = model
+        # self.inference_device = inference_device
+        # self.inference_engine = self.Inf(None, model_source, model.weights_format, self.inference_device)
 
     def postprocess_user_input(self, user_input):
         return user_input

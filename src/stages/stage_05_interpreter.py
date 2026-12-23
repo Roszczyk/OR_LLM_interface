@@ -31,7 +31,7 @@ Your goal is to make the optimization results understandable and useful to the u
  someone unfamiliar with AMPL or mathematical optimization. You are talking directly to the user.
 """
         super().__init__(model, inference_engine_type, inference_device)
-        self.inference_engine = self.Inf(self.system_prompt, self.model.local_path, self.model.weights_format, inference_device)
+        self.inference_engine = self.Inf(self.system_prompt, self.model_source, self.model.weights_format, inference_device)
 
     def postprocess_user_input(self, task, solution_output : AmplRunResult):
         return f"""
