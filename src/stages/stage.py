@@ -34,12 +34,6 @@ class StageLLM(Stage):
                 (model.local_path / f).exists() for f in weight_files
             )
             self.model_source = model.local_path if has_torch_weights else model.hf_name
-        # self.model = model
-        # self.inference_device = inference_device
-        # self.inference_engine = self.Inf(None, model_source, model.weights_format, self.inference_device)
-
-    def postprocess_user_input(self, user_input):
-        return user_input
 
     def simple_run(self, user_prompt : str, max_new_tokens = 2000):
         reply = self.inference_engine.run_inference(
