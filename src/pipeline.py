@@ -95,9 +95,7 @@ class Pipeline:
                 evaluation_container.add_interpreter_success_count(task, ampl_result, interpreter_output)
                 evaluation_container.add_pipeline_absolute_errors(solution_objective, ampl_result)
             except Exception as e:
-                print(e)
                 evaluation_container.add_run(False)
-                continue
             self.reset_stages_data()
             evaluation_container.add_run(True)
         return evaluation_container
