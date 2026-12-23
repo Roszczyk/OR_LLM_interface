@@ -71,7 +71,7 @@ Never write anything before True or False.
 """
 
 class Evaluation:
-    def __init__(self, coder_max_attempts : int, verbose = False):
+    def __init__(self, coder_max_attempts : int = 10, verbose = False):
         self.verbose = verbose
         # Pipeline MSE variables
         self.pipeline_absolute_errors = []
