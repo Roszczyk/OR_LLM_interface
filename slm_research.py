@@ -69,7 +69,7 @@ def run_slm_research(models : dict[str, ModelStruct], tasks : dict[str, Task], i
 
 if __name__ == "__main__":
     tasks = NLP4LP_EASY
-    tasks_subset = dict(list(tasks.items())[:10])
+    tasks_subset = dict(list(tasks.items())[:3])
     run_slm_research(MODELS, tasks_subset, "GPU")
 
     
