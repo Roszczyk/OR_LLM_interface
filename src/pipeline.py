@@ -75,6 +75,8 @@ class Pipeline:
         # task needs to be Task object, but I can't add it in definition, because of imports issue
         solution_objective = task.solution.objective
         task = task.task
+        if self.verbose:
+            print(f"[NEW TASK] TASK: {task}")
         evaluation_container = Evaluation(self.coder_iterations, self.verbose)
         for i in range(iterations):
             try:

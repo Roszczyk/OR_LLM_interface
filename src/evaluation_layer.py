@@ -21,7 +21,7 @@ Do not penalize harmless differences in naming or notation. Focus on mathematica
 Your response MUST start with exactly one word:
  - True – the model is correct.
  - False – the model contains any mathematical, logical, or semantic error.
-Never write anything before True or False.
+Never write anything before True or False. If you decide to choose False, please explain briefly your decision.
 
 Expected JSON structure:
 {
@@ -67,7 +67,7 @@ Any incorrect numerical values, misinterpretation of the results, or significant
 Your response MUST start with exactly one word:
  - True – the Interpreter's explanation is correct and adequately answers the original task.
  - False – the explanation contains factual errors, misinterpretations, or fails to answer the original task.
-Never write anything before True or False.
+Never write anything before True or False. If you decide to choose False, please explain briefly your decision.
 """
 
 class Evaluation:

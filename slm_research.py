@@ -11,6 +11,7 @@ import json
 CONTEXT_DIR = Path(__file__).parent
 
 CODER_MAX_ATTEMPTS = 10
+SINGLE_TASK_ITERATIONS = 5
 
 MODELS = dict({
     "Qwen2-5" : ModelStruct("Qwen/Qwen2.5-7B-Instruct",
@@ -30,7 +31,7 @@ MODELS = dict({
     #                                   "int4")
 })
 
-def run_slm_research(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : str = "CPU"):
+def run_slm_research(models : dict[str, ModelStruct], tasks : dict[str, Task], inf_device : str = "CPU", single_task_iterations = 5):
     print("[ INFO ] Collecting all the models...")
     for m in list(models.keys()):
         if not models[m].enable_model():
@@ -46,7 +47,7 @@ def run_slm_research(models : dict[str, ModelStruct], tasks : dict[str, Task], i
         model_pipeline = Pipeline(models[m], inference_device=inf_device, inference_engine_type="openvino")
         tasks_metrics_dict = dict()
         for t in tasks.keys():
-            per_task_evaluation = model_pipeline.run_and_evaluate(tasks[t], iterations = 5)
+            per_task_evaluation = model_pipeline.run_and_evaluate(tasks[t], iterations = single_task_iterations)
             tasks_metrics_dict[t] = per_task_evaluation.get_evaluation_metrics()
             per_model_evaluation.add_other_container(per_task_evaluation)
         general_evaluation.add_other_container(per_model_evaluation)
@@ -69,7 +70,7 @@ def run_slm_research(models : dict[str, ModelStruct], tasks : dict[str, Task], i
 
 if __name__ == "__main__":
     tasks = NLP4LP_EASY
-    tasks_subset = dict(list(tasks.items())[:3])
-    run_slm_research(MODELS, tasks_subset, "GPU")
+    tasks_subset = dict(list(tasks.items())[:2])
+    run_slm_research(MODELS, tasks_subset, "GPU", SINGLE_TASK_ITERATIONS)
 
     
