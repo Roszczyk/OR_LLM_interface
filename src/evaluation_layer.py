@@ -21,7 +21,7 @@ Do not penalize harmless differences in naming or notation. Focus on mathematica
 Your response MUST start with exactly one word:
  - True – the model is correct.
  - False – the model contains any mathematical, logical, or semantic error.
-Never write anything before True or False.
+Never write anything before True or False. If you decide to choose False, please explain briefly your decision.
 
 Expected JSON structure:
 {
@@ -67,11 +67,11 @@ Any incorrect numerical values, misinterpretation of the results, or significant
 Your response MUST start with exactly one word:
  - True – the Interpreter's explanation is correct and adequately answers the original task.
  - False – the explanation contains factual errors, misinterpretations, or fails to answer the original task.
-Never write anything before True or False.
+Never write anything before True or False. If you decide to choose False, please explain briefly your decision.
 """
 
 class Evaluation:
-    def __init__(self, coder_max_attempts : int, verbose = False):
+    def __init__(self, coder_max_attempts : int = 10, verbose = False):
         self.verbose = verbose
         # Pipeline MSE variables
         self.pipeline_absolute_errors = []
@@ -96,7 +96,7 @@ class Evaluation:
         test_value = result.objective_value
         absolute_error = abs(test_value - objective_ground_truth)
         if self.verbose:
-            print(f"[PIPELINE ABSOLUTE ERROR] Error = {absolute_error}")
+            print(f"[PIPELINE ABSOLUTE ERROR] Error = {absolute_error} (ground truth: {objective_ground_truth}, result: {test_value})")
         self.pipeline_absolute_errors.append(absolute_error)
 
     def add_modeler_success_count(self, task : str, modeler_output : str):
@@ -170,6 +170,9 @@ class Evaluation:
     def reset(self):
         # Pipeline MSE variables
         self.pipeline_absolute_errors = []
+        self.all_runs = 0
+        self.unsuccessfull_runs = 0
+        # Modeler Success Rate variables
         # Modeler Success Rate variables
         self.modeler_success_count = 0
         self.modeler_total_cases = 0
@@ -185,6 +188,9 @@ class Evaluation:
     def add_other_container(self, other : Evaluation):
         # Pipeline MSE variables
         self.pipeline_absolute_errors += other.pipeline_absolute_errors
+        self.all_runs += other.all_runs
+        self.unsuccessfull_runs += other.unsuccessfull_runs
+        # Modeler Success Rate variables
         # Modeler Success Rate variables
         self.modeler_success_count += other.modeler_success_count
         self.modeler_total_cases += other.modeler_total_cases

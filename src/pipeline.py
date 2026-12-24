@@ -22,7 +22,7 @@ class Pipeline:
 
     def coder_runner_advisor_loop(self, mathematical_model, code_tips : CodeTips):
         while True:
-            assert code_tips.iteration < self.coder_iterations
+            assert code_tips.iteration < self.coder_iterations, f"Coder couldn't write a compilable code in {code_tips.iteration} attempts"
             if self.verbose:
                 print(f"[CODER-RUNNER-ADVISOR] Iteration number {code_tips.iteration}/{self.coder_iterations}")
             code = self.stage_2.simple_run(mathematical_model, code_tips)
@@ -68,10 +68,15 @@ class Pipeline:
             print(f"[STAGE 5 - Interpreter] Result: {result}")
         return result
 
+    def reset_stages_data(self):
+        self.stage_4.reset()
+
     def run_and_evaluate(self, task, iterations = 1):
         # task needs to be Task object, but I can't add it in definition, because of imports issue
         solution_objective = task.solution.objective
         task = task.task
+        if self.verbose:
+            print(f"[NEW TASK] TASK: {task}")
         evaluation_container = Evaluation(self.coder_iterations, self.verbose)
         for i in range(iterations):
             try:
@@ -92,9 +97,9 @@ class Pipeline:
                 evaluation_container.add_interpreter_success_count(task, ampl_result, interpreter_output)
                 evaluation_container.add_pipeline_absolute_errors(solution_objective, ampl_result)
             except Exception as e:
-                print(e)
+                print("EXCEPTION HAPPENED: ", e)
                 evaluation_container.add_run(False)
-                continue
+            self.reset_stages_data()
             evaluation_container.add_run(True)
         return evaluation_container
         
