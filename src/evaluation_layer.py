@@ -21,7 +21,7 @@ Do not penalize harmless differences in naming or notation. Focus on mathematica
 Your response MUST start with exactly one word:
  - True – the model is correct.
  - False – the model contains any mathematical, logical, or semantic error.
-Never write anything before True or False. If you decide to choose False, please explain briefly your decision.
+Never write anything before True or False. 
 
 Expected JSON structure:
 {
@@ -67,7 +67,7 @@ Any incorrect numerical values, misinterpretation of the results, or significant
 Your response MUST start with exactly one word:
  - True – the Interpreter's explanation is correct and adequately answers the original task.
  - False – the explanation contains factual errors, misinterpretations, or fails to answer the original task.
-Never write anything before True or False. If you decide to choose False, please explain briefly your decision.
+Never write anything before True or False. 
 """
 
 class Evaluation:
@@ -80,7 +80,8 @@ class Evaluation:
         # Modeler Success Rate variables
         self.modeler_success_count = 0
         self.modeler_total_cases = 0
-        self.modeler_success_rate_inference_engine = OpenAI_Inference(MODELER_SUCCESS_RATE_SYS_PROMPT)
+        self.modeler_success_rate_inference_engine = OpenAI_Inference(MODELER_SUCCESS_RATE_SYS_PROMPT,
+                                                                      "gpt-6-luna")
         # Coder Avg Iterations to Success variables
         self.coder_max_attempts = coder_max_attempts
         self.coder_iterations_to_success = []
@@ -90,7 +91,8 @@ class Evaluation:
         # Interpreter Success Rate variables
         self.interpreter_success_count = 0
         self.interpreter_total_cases = 0
-        self.interpreter_success_rate_inference_engine = OpenAI_Inference(INTERPRETER_SUCCESS_RATE_SYS_PROMPT)
+        self.interpreter_success_rate_inference_engine = OpenAI_Inference(INTERPRETER_SUCCESS_RATE_SYS_PROMPT,
+                                                                          "gpt-6-luna")
 
     def add_pipeline_absolute_errors(self, objective_ground_truth : float, result : AmplRunResult):
         test_value = result.objective_value
