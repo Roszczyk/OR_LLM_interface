@@ -12,13 +12,14 @@ class ModelStruct:
         self.local_path = local_path
         self.weights_format = weights_format
 
-    def enable_model(self):
+    def enable_model(self, verbose = False):
         """
         returns True if successful
         """
         if not self.local_path.exists():
             try:
-                print(f"[enable_model] downloading model {self.hf_name}")
+                if verbose:
+                    print(f"[enable_model] downloading model {self.hf_name}")
                 download_model(self.hf_name, self.weights_format, self.local_path)
             except Exception as e:
                 print(f"[enable_model] failed for {self.hf_name}: {e!r}")
